@@ -1,7 +1,7 @@
 // ClinicScribe app shell: header, banners, state-based navigation (no router) and the one voice hook.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
-import { api } from './api.ts';
+import { api, clearDemoData, IS_STATIC } from './api.ts';
 import type { HealthResponse, Lang, Patient, Visit } from '../../shared/types.ts';
 import { useVoice } from './voice/index.ts';
 import type { RecognizedSpeech, UseVoice, VoiceErrorInfo } from './voice/index.ts';
@@ -234,6 +234,18 @@ export default function App() {
         </header>
 
         <div className="banners" aria-live="polite">
+          {IS_STATIC && view.name === 'patients' && (
+            <Banner tone="neutral" title="Public demo: please don't enter real patient details.">
+              Notes are kept only in this browser. Live voice sends audio to your browser's speech service.{' '}
+              <button
+                type="button"
+                className="crumb-link"
+                onClick={() => void clearDemoData().then(() => window.location.reload())}
+              >
+                Clear demo data
+              </button>
+            </Banner>
+          )}
           {serverDown && (
             <Banner tone="error" title="Can't reach the ClinicScribe server.">
               Start it with <code>npm run dev</code> or <code>docker compose up</code>. Retrying…

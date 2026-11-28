@@ -45,7 +45,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return data as T;
 }
 
-export const api = {
+const serverApi = {
   health: () => request<HealthResponse>('GET', '/api/health'),
   listPatients: (q?: string) =>
     request<Patient[]>('GET', q ? `/api/patients?q=${encodeURIComponent(q)}` : '/api/patients'),
@@ -56,3 +56,24 @@ export const api = {
   extract: (body: ExtractRequest) => request<ExtractResponse>('POST', '/api/extract', body),
   command: (body: CommandRequest) => request<CommandResponse>('POST', '/api/command', body),
 };
+
+/** True in the browser-only public demo build (see static/staticApi.ts). */
+export const IS_STATIC = import.meta.env.VITE_STATIC === '1';
+
+async function viaStatic<K extends keyof typeof serverApi>(name: K, args: unknown[]): Promise<unknown> {
+  const { staticApi } = await import('./static/staticApi.ts');
+  return (staticApi[name] as (...a: unknown[]) => Promise<unknown>)(...args);
+}
+
+export const api: typeof serverApi = IS_STATIC
+  ? (Object.fromEntries(
+      (Object.keys(serverApi) as Array<keyof typeof serverApi>).map((k) => [k, (...args: unknown[]) => viaStatic(k, args)]),
+    ) as unknown as typeof serverApi)
+  : serverApi;
+
+/** Public demo only: deletes the records kept in this browser. */
+export async function clearDemoData(): Promise<void> {
+  if (!IS_STATIC) return;
+  const m = await import('./static/staticApi.ts');
+  m.clearDemoData();
+}

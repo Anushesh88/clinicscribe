@@ -8,6 +8,8 @@
 
 ---
 
+**Live demo (no install, no key):** https://anushesh88.github.io/clinicscribe/. Use Chrome or Edge for live voice. It runs in your browser with the built-in rules, and notes stay on your device. Please don't enter real patient details.
+
 ## Quick start (one command, no keys)
 
 You need [Docker](https://docs.docker.com/get-docker/) with Compose.
@@ -222,7 +224,8 @@ CI (`.github/workflows/ci.yml`) runs the typecheck, tests and build, then runs `
 - Live voice needs Chrome or Edge with an internet connection (Web Speech API). Other browsers can use the type box or the demo.
 - Speaker labels (doctor or patient) are inferred from the text, so they can be wrong in a real conversation. Demo and dictation modes pass the known speaker.
 - Tamil (ta-IN) supports the transcript, consent words, digits and English drug names. It does not extract Tamil clinical phrases.
-- Single clinic, single machine: there are no logins or user accounts, and the app is meant to run locally.
+- Single clinic, single machine: there are no logins or user accounts, and the full app is meant to run locally. The live demo runs entirely in the visitor's browser and is not for real patient details.
+- The rules do not understand negation yet (for example "RCT nahi karna hai"), so the doctor must check the note before saving.
 - Only a dental template exists.
 
 **Roadmap (not built yet)**
@@ -231,7 +234,7 @@ CI (`.github/workflows/ci.yml`) runs the typecheck, tests and build, then runs `
 - **Speaker separation:** real diarization instead of text-based guessing.
 - **Better Indian-language speech recognition:** server-side Sarvam AI or Whisper speech-to-text, which also removes the Chrome/Edge requirement.
 - **Offline mode:** on-device speech recognition and an installable PWA for clinics with poor connectivity.
-- Printable prescriptions and visit summaries, and multi-doctor accounts with logins.
+- Multi-doctor accounts with logins.
 
 ---
 
