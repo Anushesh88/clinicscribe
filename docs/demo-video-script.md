@@ -37,7 +37,7 @@ Times are cumulative. "App says" is the app's own text-to-speech, so it must be 
 | **2:05–2:13** Review 2 | Hexidine highlighted. | **App says:** "Hexidine 15 ml. Fifteen or fifty?" **Doctor:** "Fifteen." | Hexidine 15 ml confirmed. |
 | **2:13–2:25** Save + history | History screen. | **Doctor:** "Scribe, save." **App says:** "Saved to Ramesh Kumar's record." | Patient history with today's visit at the top: chart, plan, prescriptions, consent time. Scroll once. If a print view exists, flash it for 1 s. |
 | **2:25–2:40** No key, no Chrome | Quick cut: terminal showing `docker compose up` (2 s), then the app in Firefox with the banner "Live voice needs Chrome or Edge. You can still type or run the demo." Type into "Type what was said": `Neeche left side ka six, deep caries hai, RCT karna padega` and press Enter. | **Voice-over:** "No Chrome, no mic, no API key? It still works. Typed lines go through the same pipeline, and the built-in Hinglish rules need no AI at all. Add an OpenAI or Gemini key and extraction upgrades automatically." | Tooth 36 fills from the typed line. Header badge still says "AI key not set: using built-in rules". |
-| **2:40–2:52** Close | Deck slide 3 or 10, or the app's history screen. | **Voice-over:** "India has over three lakh dentists, most without an assistant. Next: a free three-month pilot in thirty clinics, measuring documentation time. ClinicScribe: speak the consultation, get the record." | End card: "Code: [GitHub link]". |
+| **2:40–2:52** Close | Deck slide 3 or 10, or the app's history screen. | **Voice-over:** "India has over three lakh dentists, most without an assistant. Next: a free three-month pilot in thirty clinics, measuring documentation time. ClinicScribe: speak the consultation, get the record." | End card: "Code: github.com/Anushesh88/clinicscribe". |
 | 2:52–3:00 | Buffer. Do not fill. | | |
 
 Running total with the optional save-blocked shot: about 2:52. If a take runs long, cut in this order: the save-blocked shot (5 s), line 3 (6 s), then shorten the hook to its last sentence.
@@ -101,7 +101,7 @@ Record one complete run in demo mode before the live take. If live recognition m
 
 1. Go to studio.youtube.com, then **Create > Upload videos**, and pick the MP4.
 2. **Title:** "ClinicScribe: voice-first scribe for Indian dental clinics (hackathon demo)".
-3. **Description:** two sentences on what it does, then "Code: [GitHub link]" and "Runs with `docker compose up`, no API keys needed."
+3. **Description:** two sentences on what it does, then "Code: github.com/Anushesh88/clinicscribe" and "Runs with `docker compose up`, no API keys needed."
 4. **Audience:** "No, it's not made for kids".
 5. Skip video elements. Wait for the Checks step to finish.
 6. **Visibility: Unlisted** (or Public if the rules ask for it), then **Save**.

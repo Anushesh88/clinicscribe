@@ -13,7 +13,7 @@
 You need [Docker](https://docs.docker.com/get-docker/) with Compose.
 
 ```bash
-git clone https://github.com/<your-username>/clinicscribe.git
+git clone https://github.com/Anushesh88/clinicscribe.git
 cd clinicscribe
 docker compose up --build
 ```
