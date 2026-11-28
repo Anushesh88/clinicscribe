@@ -103,9 +103,10 @@ The result: tooth 36 has a root canal planned (held for checking, because "lower
 | Situation | What happens |
 |---|---|
 | **Unclear audio** | Low-confidence speech, or sound with nothing recognised for 5 s, turns the mic amber and shows "Can't hear clearly. Move the mic closer." Low-confidence lines go into the transcript as `[unclear]` and are never turned into note items. |
-| **High-stakes values** | Tooth numbers inferred from position words ("lower left six" → 36), drug names that only matched fuzzily, and doses with a sound-alike number (13/30, 14/40 … 19/90) are marked for checking, with a question. **The server refuses to save a visit while any of these remain.** |
+| **High-stakes values** | Tooth numbers inferred from position words ("lower left six" → 36), (when treatment is planned on them), drug names that only matched fuzzily, missing doses, and doses with a sound-alike number (13/30, 14/40 … 19/90) are marked for checking, with a question. **The server refuses to save a visit while any of these remain.** |
+| **"Don't" and questions** | "36 mein RCT nahi karna" is not planned, "Augmentin mat lena" is not prescribed, and "allergy hai kya?" is not recorded as an allergy. Anything else in such a line must be confirmed. Cancelling something said earlier is asked: "Keep it in the plan?" |
 | **Self-corrections** | "500 mg… nahi, 625 mg" or "no, 37" keeps the new value and shows the old one struck through. |
-| **Allergy conflicts** | A penicillin allergy plus amoxicillin, Augmentin, Amoxyclav, Mox or ampicillin raises a red alert such as "Penicillin allergy: Augmentin prescribed". Alerts are recomputed on every update. |
+| **Allergy conflicts** | A penicillin allergy plus amoxicillin, Augmentin, Amoxyclav, Mox or ampicillin raises a red alert such as "Penicillin allergy: Augmentin prescribed". Alerts are recomputed on every update and again on save. **A visit cannot be saved until the doctor says keep (written into the note) or remove.** |
 | **No AI key** | Not an error. A neutral badge says the built-in rules are in use. |
 | **AI fails or is slow** | After an error, or after 8 s, the server falls back to the rules and the UI shows a small toast. |
 | **Browser without Web Speech API** (for example Firefox) | Banner: "Live voice needs Chrome or Edge. You can still type or run the demo." |
@@ -225,7 +226,8 @@ CI (`.github/workflows/ci.yml`) runs the typecheck, tests and build, then runs `
 - Speaker labels (doctor or patient) are inferred from the text, so they can be wrong in a real conversation. Demo and dictation modes pass the known speaker.
 - Tamil (ta-IN) supports the transcript, consent words, digits and English drug names. It does not extract Tamil clinical phrases.
 - Single clinic, single machine: there are no logins or user accounts, and the full app is meant to run locally. The live demo runs entirely in the visitor's browser and is not for real patient details.
-- The rules do not understand negation yet (for example "RCT nahi karna hai"), so the doctor must check the note before saving.
+- The rules handle common negations and questions, not every possible sentence, and a clearly heard but wrong value is not flagged. The doctor must still read the note before saving.
+- On phones the speech service owns the microphone, so there is no level meter or "sound but no words" warning, and there is a short gap between sentences.
 - Only a dental template exists.
 
 **Roadmap (not built yet)**

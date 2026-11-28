@@ -1,6 +1,8 @@
 // Voice commands ("Scribe, …" during the consult; every utterance in Review) and Review answers with focus.
 import {
   TOOTH_STATUS_LABEL,
+  alertIsAbout,
+  alertKeptNote,
   pendingConfirmations,
   type Change,
   type CommandAction,
@@ -14,9 +16,10 @@ import { drugBaseName, findDrugByName, lookupDrug } from './drugs.ts';
 import { applyDelta, emptyDelta, finalizeNote, moveTooth, newId, planChange, planText, rxChange, rxText, sanitizeNote, toothChange, toothLabel } from './note.ts';
 import { capitalize, numberToWords, soundAlike } from './numbers.ts';
 import { isNumberToken, normalize, words } from './normalize.ts';
+import { isDoubtAsk, isNegator } from './negation.ts';
 import { rulesDelta } from './rules.ts';
 import { findDrugs, parseRxAttrs } from './rx.ts';
-import { applyRxSafety, applyToothSafety, confirmTooth, extractAllergies, isDrugAsk, soundAlikeAsk } from './safety.ts';
+import { applyRxSafety, applyToothSafety, confirmTooth, extractAllergies, isDrugAsk, isNoDoseAsk, soundAlikeAsk } from './safety.ts';
 import { findToothRefs, isValidFdi } from './teeth.ts';
 import { extractNextVisit } from './visit.ts';
 
@@ -26,6 +29,9 @@ const HELP_TEXT = 'You can say: pause, resume, note followed by text, mark 46 mi
 const YES = new Set(['haan', 'yes', 'yeah', 'yep', 'yup', 'correct', 'sahi', 'theek', 'ok', 'okay', 'right', 'confirm', 'confirmed', 'bilkul', 'sure', 'exactly', 'perfect', 'haanji']);
 const NO = new Set(['nahi', 'no', 'nope', 'galat', 'wrong', 'incorrect', 'na', 'not']);
 const FILLER = new Set(['ji', 'hai', 'doctor', 'sir', 'it', 'is', 'that', 'thats', 's', 'its', 'the', 'haan', 'bilkul', 'please', 'yeh', 'woh']);
+
+const KEEP = new Set(['keep', 'rakho']);
+const DROP = new Set(['remove', 'hatao', 'delete', 'cancel', 'drop', 'discard', 'stop', 'band']);
 
 const isYes = (t: string[]) => t.length > 0 && t.some((w) => YES.has(w)) && t.every((w) => YES.has(w) || FILLER.has(w));
 const isNoOnly = (t: string[]) => t.length > 0 && t.some((w) => NO.has(w)) && t.every((w) => NO.has(w) || FILLER.has(w) || w === 'sahi' || w === 'correct' || w === 'theek');
@@ -102,11 +108,32 @@ function readNote(note: DentalNote, what: string): string {
 function handleFocus(note: DentalNote, toks: string[], focus: NonNullable<CommandRequest['focus']>): Result | null {
   const rest = stripNo(toks);
   const hadNo = toks.some((t) => NO.has(t));
+  if (focus.kind === 'alert') {
+    if (!note.alerts.includes(focus.key)) return null;
+    const keep = toks.some((t) => KEEP.has(t));
+    const drop = toks.some((t) => DROP.has(t)) || isNoOnly(toks);
+    // "don't keep" / "keep mat karo" is a no
+    if (keep && !drop && !toks.some((_t, i) => isNegator(toks, i))) {
+      note.alertsAcknowledged = [...new Set([...(note.alertsAcknowledged ?? []), focus.key])];
+      if (!note.notes.includes(alertKeptNote(focus.key))) note.notes.push(alertKeptNote(focus.key));
+      return result('confirm', 'Kept, and noted as your decision.', [{ kind: 'alert', key: focus.key, label: alertKeptNote(focus.key), needsConfirm: false }]);
+    }
+    if (drop || keep) {
+      const named = findDrugs(normalize(toks.join(' ')))[0];
+      const hit = note.prescriptions.filter((r) => alertIsAbout(focus.key, r.drug));
+      if (!hit.length || (named && !hit.some((r) => lookupDrug(r.drug)?.key === named.entry.key))) return null;
+      note.prescriptions = note.prescriptions.filter((r) => !hit.includes(r));
+      return result('edit', `Removed ${drugBaseName(hit[0].drug)}.`, hit.map((r) => rxChange(r, 'Removed ')));
+    }
+    // a bare "haan" could answer either way
+    if (isYes(toks)) return result('reject', 'Please say keep, or remove.');
+    return null;
+  }
   if (focus.kind === 'tooth') {
     const e = note.teeth[focus.key];
     if (!e) return null;
     if (isYes(toks)) { confirmTooth(e); return result('confirm', 'Confirmed.', [toothChange(e)]); }
-    if (isNoOnly(toks)) return result('reject', 'Okay. Which tooth?');
+    if (isNoOnly(toks)) return result('reject', isDoubtAsk(e.ask) ? `Okay. Say remove tooth ${e.tooth}, or say what to change.` : 'Okay. Which tooth?');
     const refs = findToothRefs(rest.length ? rest : toks);
     if (!refs.length) return null;
     const ref = refs[refs.length - 1];
@@ -120,6 +147,17 @@ function handleFocus(note: DentalNote, toks: string[], focus: NonNullable<Comman
     const rx = note.prescriptions.find((r) => r.id === focus.key);
     if (!rx) return null;
     const wasDrugAsk = isDrugAsk(rx.ask);
+    const keepAsk = !!rx.ask?.startsWith('You said not to give');
+    if (keepAsk && (isNoOnly(toks) || toks.some((t) => DROP.has(t)))) {
+      note.prescriptions = note.prescriptions.filter((r) => r !== rx);
+      return result('edit', `Removed ${drugBaseName(rx.drug)}.`, [rxChange(rx, 'Removed ')]);
+    }
+    if (keepAsk && toks.some((t) => KEEP.has(t)) && !hadNo) {
+      rx.needsConfirm = false;
+      delete rx.ask;
+      rx.confidence = 1;
+      return result('confirm', 'Kept.', [rxChange(rx)]);
+    }
     const confirmAll = (reply: string, action: CommandAction): Result => {
       rx.needsConfirm = false;
       delete rx.ask;
@@ -148,6 +186,10 @@ function handleFocus(note: DentalNote, toks: string[], focus: NonNullable<Comman
     const current = m ? Number(m[1]) : null;
     const alt = current !== null ? soundAlike(current) : null;
     const nums = rest.filter((t) => isNumberToken(t)).map(Number);
+    if (nums.length && current === null && isNoDoseAsk(rx.ask)) {
+      rx.dose = `${nums[nums.length - 1]} ${unitOf(undefined, rx.drug)}`;
+      return confirmAll(`Dose ${rx.dose}.`, 'edit');
+    }
     if (nums.length && current !== null) {
       const n = nums[nums.length - 1];
       if (n === current) return confirmAll('Confirmed.', 'confirm');
@@ -156,6 +198,8 @@ function handleFocus(note: DentalNote, toks: string[], focus: NonNullable<Comman
       if (old) rx.previous = old;
       return confirmAll(`Changed to ${rx.dose}.`, 'edit');
     }
+    if (isNoOnly(toks) && isDoubtAsk(rx.ask)) return result('reject', `Okay. Say remove ${drugBaseName(rx.drug)}, or say the right dose.`);
+    if (isNoOnly(toks) && isNoDoseAsk(rx.ask)) return result('reject', 'Okay. What is the dose?');
     if (isNoOnly(toks)) return result('reject', alt !== null ? 'Okay. What is the right dose?' : 'Okay. What should it be?');
     if (isYes(toks)) {
       if (alt !== null && current !== null && rx.ask === soundAlikeAsk(rx)) {
@@ -169,7 +213,15 @@ function handleFocus(note: DentalNote, toks: string[], focus: NonNullable<Comman
     const p = note.plan.find((x) => x.id === focus.key);
     if (!p) return null;
     if (isYes(toks)) { p.needsConfirm = false; delete p.ask; p.confidence = 1; return result('confirm', 'Confirmed.', [planChange(p)]); }
-    if (isNoOnly(toks)) return result('reject', 'Okay. Which procedure?');
+    const keepAsk = !!p.ask?.startsWith('You said no ');
+    if (keepAsk && (isNoOnly(toks) || toks.some((t) => DROP.has(t)))) {
+      note.plan = note.plan.filter((x) => x !== p);
+      const changes = [planChange(p, 'Removed plan: ')];
+      revertPlanned(note, p.tooth, changes);
+      return result('edit', `Removed ${planText(p)}.`, changes);
+    }
+    if (keepAsk && toks.some((t) => KEEP.has(t)) && !hadNo) { p.needsConfirm = false; delete p.ask; p.confidence = 1; return result('confirm', 'Kept.', [planChange(p)]); }
+    if (isNoOnly(toks)) return result('reject', isDoubtAsk(p.ask) ? 'Okay. Say remove the plan, or say what it should be.' : 'Okay. Which procedure?');
     return null;
   }
   if (focus.kind === 'complaint' && note.chiefComplaint) {
@@ -399,6 +451,15 @@ function dispatch(note: DentalNote, raw: string, toks: string[], text: string, f
   m = /^(?:mark|set|make)(?: tooth)? (\d{2})(?: as| ko)? (.+)$/.exec(text) ?? /^(?:tooth )?(\d{2}) (?:ko )?(.+?)(?: hai| mark karo| karo| kar do)?$/.exec(text);
   if (m && isValidFdi(m[1])) {
     const st = statusFrom(m[2]);
+    // "36 mein RCT nahi karna": never mark it; remove a matching plan if there is one
+    if (st && st[0] !== 'missing' && toks.some((_t, i) => isNegator(toks, i))) {
+      const p = note.plan.find((x) => x.tooth === m![1] && x.procedure === st[1]);
+      if (!p) return result('unknown', `I heard a no, so tooth ${m[1]} was not changed.`);
+      note.plan = note.plan.filter((x) => x !== p);
+      changes.push(planChange(p, 'Removed plan: '));
+      revertPlanned(note, m[1], changes);
+      return result('edit', `Removed ${planText(p)}.`, changes);
+    }
     if (st) {
       setToothStatus(note, m[1], st[0], st[1], changes);
       return result('edit', `Marked ${m[1]} ${TOOTH_STATUS_LABEL[st[0]].toLowerCase()}.`, changes);

@@ -5,7 +5,8 @@ import { lookupDrug } from './drugs.ts';
 import { emptyDelta, strongerStatus, type Delta } from './note.ts';
 import { CORRECTION_MARKERS, addKnownWords, isNumberToken, normalize, words, type Norm } from './normalize.ts';
 import { findDrugs, findPrescriptions, parseRxAttrs } from './rx.ts';
-import { extractAllergies } from './safety.ts';
+import { extractAllergies, isAllergyMention, talksAboutAllergy } from './safety.ts';
+import { isClearlyNegated, isNegator, isQuestion, lineDoubt } from './negation.ts';
 import { inferSpeaker } from './speaker.ts';
 import { findToothRefs, type ToothRef } from './teeth.ts';
 import { extractNextVisit } from './visit.ts';
@@ -144,10 +145,19 @@ function correctionOnly(norm: Norm, note: DentalNote, recent: string[] | undefin
 
 // ---------- teeth + plan ----------
 
-function teethAndPlan(norm: Norm, note: DentalNote, recent: string[] | undefined, drugTokenIdx: Set<number>, rxNumbers: Set<number>): Pick<Delta, 'teeth' | 'plan'> {
+interface TeethAndPlan extends Pick<Delta, 'teeth' | 'plan'> {
+  /** Clearly negated items ("36 mein RCT nahi karna"): not recorded, but a matching earlier plan is questioned. */
+  negated: Array<{ tooth?: string; procedure?: string; what: string }>;
+  /** Negators that carried another meaning ("46 nahi hai" = missing, "36 nahi 37" = correction). */
+  usedNegators: Set<number>;
+}
+
+function teethAndPlan(norm: Norm, note: DentalNote, recent: string[] | undefined, drugTokenIdx: Set<number>, rxNumbers: Set<number>): TeethAndPlan {
   const tokens = norm.tokens;
-  const hits = keywordHits(tokens).filter((h) => !drugTokenIdx.has(h.start));
+  const usedNegators = new Set<number>();
+  let hits = keywordHits(tokens).filter((h) => !drugTokenIdx.has(h.start));
   let refs = findToothRefs(tokens, { isDrugToken: (i) => drugTokenIdx.has(i) || rxNumbers.has(i + 1) });
+  const allRefs = refs;
   // self-correction between two tooth refs: "36 … no, 37" keeps 37
   refs = refs.filter((r, k) => {
     const nxt = refs[k + 1];
@@ -155,14 +165,25 @@ function teethAndPlan(norm: Norm, note: DentalNote, recent: string[] | undefined
     const between = tokens.slice(r.end, nxt.start);
     const marker = between.some((t) => CORRECTION_MARKERS.has(t));
     const kwBetween = hits.some((h) => h.start >= r.end && h.end <= nxt.start);
-    return !(marker && !kwBetween);
+    if (marker && !kwBetween) {
+      for (let k2 = r.end; k2 < nxt.start; k2++) if (CORRECTION_MARKERS.has(tokens[k2])) usedNegators.add(k2);
+      return false;
+    }
+    return true;
   });
   // "46 nahi hai" → missing
   for (const r of refs) {
     let j = r.end;
     while (['wala', 'daant', 'tooth', 'bhi', 'to', 'toh'].includes(tokens[j] ?? '')) j++;
-    if (tokens[j] === 'nahi' && (tokens[j + 1] === 'hai' || tokens[j + 1] === undefined || tokens[j + 1] === ',')) hits.push({ start: j, end: j + 1, status: 'missing' });
+    if (tokens[j] === 'nahi' && (tokens[j + 1] === 'hai' || tokens[j + 1] === undefined || tokens[j + 1] === ',')) {
+      hits.push({ start: j, end: j + 1, status: 'missing' });
+      usedNegators.add(j);
+    }
   }
+  // "don't" is never "do": drop what is clearly negated, remember it, keep the rest
+  const barriers = [...hits.map((h) => h.start), ...allRefs.map((r) => r.start), ...drugTokenIdx];
+  const negatedHits = hits.filter((h) => !usedNegators.has(h.start) && isClearlyNegated(tokens, h.start, h.end, barriers));
+  hits = hits.filter((h) => !negatedHits.includes(h));
   // group refs joined by "aur"/"and"/","
   const groups: ToothRef[][] = [];
   for (const r of refs) {
@@ -178,15 +199,25 @@ function teethAndPlan(norm: Norm, note: DentalNote, recent: string[] | undefined
   const acc = new Map<string, { ref: ToothRef | null; status?: ToothStatus; findings: string[]; procedures: string[] }>();
   const plan: Delta['plan'] = [];
   const loose: Delta['plan'] = [];
-  for (const h of hits) {
-    if (h.toothless) { if (h.procedure) loose.push({ procedure: h.procedure }); continue; }
+  const targetOf = (h: Hit): Array<{ tooth: string; ref: ToothRef | null }> => {
     let target: ToothRef[] | null = null;
     const nextG = groups.find((g) => g[0].start >= h.end);
     const prevG = [...groups].reverse().find((g) => g[g.length - 1].end <= h.start);
     if (nextG && nextG[0].start - h.end <= 3 && tokens.slice(h.end, nextG[0].start).every((t) => CONNECTORS.has(t))) target = nextG;
     else if (prevG) target = prevG;
     else if (nextG) target = nextG;
-    const teeth: Array<{ tooth: string; ref: ToothRef | null }> = target ? target.map((r) => ({ tooth: r.tooth, ref: r })) : ctx ? [{ tooth: ctx, ref: null }] : [];
+    return target ? target.map((r) => ({ tooth: r.tooth, ref: r })) : ctx ? [{ tooth: ctx, ref: null }] : [];
+  };
+  const negated: TeethAndPlan['negated'] = [];
+  for (const h of negatedHits) {
+    const what = h.procedure ?? h.finding ?? (h.status ? h.status.replace(/_/g, ' ') : 'that');
+    const teeth = h.toothless ? [] : targetOf(h);
+    if (!teeth.length) negated.push({ procedure: h.procedure, what });
+    for (const { tooth } of teeth) negated.push({ tooth, procedure: h.procedure, what });
+  }
+  for (const h of hits) {
+    if (h.toothless) { if (h.procedure) loose.push({ procedure: h.procedure }); continue; }
+    const teeth = targetOf(h);
     if (!teeth.length) { if (h.procedure) loose.push({ procedure: h.procedure }); continue; }
     for (const { tooth, ref } of teeth) {
       const a = acc.get(tooth) ?? { ref, findings: [], procedures: [] };
@@ -203,10 +234,32 @@ function teethAndPlan(norm: Norm, note: DentalNote, recent: string[] | undefined
     teeth.push({ tooth, status: a.status, findings, explicit: a.ref ? a.ref.explicit : false, phrase: a.ref?.phrase });
     for (const p of a.procedures) plan.push({ tooth, procedure: p });
   }
-  return { teeth, plan: [...plan, ...loose] };
+  return { teeth, plan: [...plan, ...loose], negated, usedNegators };
 }
 
 // ---------- main ----------
+
+export const allergyQuestionNote = (a: string): string => `Asked about ${a} allergy: no clear answer heard`;
+
+/** A short yes / no from the patient right after an allergy question. */
+function allergyAnswer(norm: Norm, input: SegmentInput, speaker: Speaker): { yes: boolean; allergens: string[] } | null {
+  if (speaker === 'doctor' && input.speakerHint === 'doctor') return null;
+  const prev = [...(input.recent ?? [])].reverse().find((l) => typeof l === 'string' && l.trim() && l.trim() !== input.text.trim());
+  if (!prev) return null;
+  const pn = normalize(prev);
+  if (!talksAboutAllergy(pn)) return null;
+  // "Koi allergy hai?" … "haan, penicillin se"
+  const named = extractAllergies(norm, true);
+  if (named.allergies.length) return { yes: true, allergens: named.allergies };
+  const q = extractAllergies(pn);
+  const allergens = [...new Set([...q.allergies, ...q.mentioned])];
+  if (!allergens.length || !isQuestion(prev, pn.tokens)) return null;
+  const toks = words(norm);
+  const lead = toks.slice(0, 3);
+  if (lead.some((t, i) => isNegator(toks, i) && t !== 'mat')) return { yes: false, allergens };
+  if (lead.some((t) => t === 'haan' || t === 'yes' || t === 'yeah' || t === 'ji')) return { yes: true, allergens };
+  return null;
+}
 
 const DOCTOR_COMPLAINT_MARKERS = /\b(?:complain\w*|c o|chief complaint|shikayat|patient (?:ko|says|reports|has)|presents with)\b/;
 
@@ -217,8 +270,24 @@ export function rulesDelta(input: SegmentInput, now: Date = new Date()): { delta
   if (!norm.tokens.length) return { delta, speaker, norm };
 
   const al = extractAllergies(norm);
-  delta.allergies = al.allergies;
-  if (al.noneKnown && !input.note.allergies.length) delta.notes.push('No known allergies');
+  const asked = isQuestion(input.text, norm.tokens) && speaker !== 'patient';
+  if (asked && (al.allergies.length || al.mentioned.length)) {
+    // "Penicillin se allergy hai kya?" asks; only the answer decides.
+    for (const a of [...new Set([...al.allergies, ...al.mentioned])]) delta.notes.push(allergyQuestionNote(a));
+  } else {
+    delta.allergies = al.allergies;
+    for (const a of al.denied) delta.notes.push(`No ${a} allergy reported`);
+    if (al.noneKnown && !input.note.allergies.length) delta.notes.push('No known allergies');
+    const answer = allergyAnswer(norm, input, speaker);
+    if (answer) {
+      if (answer.yes) delta.allergies = [...new Set([...delta.allergies, ...answer.allergens])];
+      else for (const a of answer.allergens) delta.notes.push(`No ${a} allergy reported`);
+      delta.removeNotes = answer.allergens.map(allergyQuestionNote);
+    }
+  }
+  // the question note goes once any line settles that allergy
+  const settled = [...delta.allergies, ...(asked ? [] : al.denied)];
+  if (settled.length) delta.removeNotes = [...new Set([...(delta.removeNotes ?? []), ...settled.map(allergyQuestionNote)])];
 
   const text = words(norm).join(' ');
   const wantsComplaint = speaker === 'patient' || DOCTOR_COMPLAINT_MARKERS.test(text) || (speaker === 'unknown' && COMPLAINT_WORDS.test(text));
@@ -244,21 +313,36 @@ export function rulesDelta(input: SegmentInput, now: Date = new Date()): { delta
     return { delta, speaker, norm };
   }
 
-  const { hits, orphan } = findPrescriptions(norm);
+  const found = findPrescriptions(norm);
+  const orphan = found.orphan;
   const drugTokenIdx = new Set<number>();
-  for (const h of hits) for (let k = h.match.start; k < h.match.end; k++) drugTokenIdx.add(k);
+  for (const h of found.hits) for (let k = h.match.start; k < h.match.end; k++) drugTokenIdx.add(k);
+  // a drug named as an allergy, or one the doctor says not to take, is not a prescription
+  const drugBarriers = found.hits.map((h) => h.match.start);
+  const negatedRx = found.hits.filter((h) => isClearlyNegated(norm.tokens, h.match.start, h.match.end, drugBarriers.filter((b) => b !== h.match.start), { drug: true }));
+  const hits = found.hits.filter((h) => !negatedRx.includes(h) && !isAllergyMention(norm.tokens, h.match.start, h.match.end));
   // numbers inside a prescription span are doses, not teeth
   const rxNumbers = new Set<number>();
-  for (const h of hits) for (let k = h.match.end; k < h.end; k++) if (isNumberToken(norm.tokens[k])) rxNumbers.add(k);
+  for (const h of found.hits) for (let k = h.match.end; k < h.end; k++) if (isNumberToken(norm.tokens[k])) rxNumbers.add(k);
 
   const tp = teethAndPlan(norm, input.note, input.recent, drugTokenIdx, rxNumbers);
   delta.teeth = tp.teeth;
   delta.plan = tp.plan;
-  delta.prescriptions = hits.map((h) => ({ drug: h.drug, dose: h.dose, frequency: h.frequency, duration: h.duration, previous: h.previous, fuzzy: h.match.fuzzy }));
+  delta.prescriptions = hits.map((h) => ({ drug: h.drug, dose: h.dose, frequency: h.frequency, duration: h.duration, previous: h.previous, fuzzy: h.match.fuzzy, doseGuess: h.doseGuess }));
+  delta.stopRx = negatedRx.map((h) => h.drug);
+  for (const d of delta.stopRx) delta.notes.push(`Heard: do not give ${d}`);
   if (orphan) {
     const lead = words(norm)[0];
     delta.rxUpdate = { dose: orphan.dose, frequency: orphan.frequency, duration: orphan.duration, previous: orphan.previous, correction: CORRECTION_MARKERS.has(lead) };
   }
+  // dose corrections inside a prescription ("500 mg nahi 625 mg") are not a "don't"
+  for (const h of hits) {
+    if (!h.previous) continue;
+    for (let k = h.match.end; k < h.end; k++) if (CORRECTION_MARKERS.has(norm.tokens[k])) tp.usedNegators.add(k);
+  }
+  for (const n of tp.negated) delta.notes.push(`Heard: ${n.what.toLowerCase() === 'that' ? 'not needed' : `no ${n.what.charAt(0).toLowerCase()}${n.what.slice(1)}`}${n.tooth ? ` on ${n.tooth}` : ''}`);
+  delta.negatedPlan = tp.negated.filter((n) => n.procedure).map((n) => ({ tooth: n.tooth, procedure: n.procedure as string }));
+  delta.doubt = lineDoubt(input.text, norm.tokens, tp.usedNegators);
   const nv = extractNextVisit(norm, now);
   if (nv) delta.nextVisit = nv.value;
   return { delta, speaker, norm };

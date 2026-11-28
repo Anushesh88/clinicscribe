@@ -10,6 +10,8 @@ export interface RxAttrs {
   duration?: string;
   /** Value replaced by a self-correction inside the segment. */
   previous?: string;
+  /** Dose read from a bare small number before "din mein …": must be confirmed. */
+  doseGuess?: boolean;
 }
 
 export interface RxHit extends RxAttrs {
@@ -113,6 +115,15 @@ export function parseRxAttrs(tokens: string[], from: number, to: number, default
       doses.push({ value: `${t} ${next}`, idx: k, num, unit: next });
       continue;
     }
+    // "Augmentin 625 din mein do baar": "din mein" means "per day", so 625 is the dose, not 625 days.
+    // Speech recognition drops the comma that would separate them.
+    const perDay = (next === 'din' || next === 'day') && (tokens[k + 2] === 'mein' || tokens[k + 2] === 'me') && k === attrStart;
+    const bigCount = num >= 100 && k === attrStart && next !== undefined && (TIME_UNITS.has(next) || COUNT_UNITS.has(next));
+    if ((perDay || bigCount) && defaultUnit) {
+      doses.push({ value: `${t} ${defaultUnit}`, idx: k, num, unit: defaultUnit });
+      if (num < 50) out.doseGuess = true;
+      continue;
+    }
     if (next !== undefined && (TIME_UNITS.has(next) || COUNT_UNITS.has(next))) continue;
     const prev = tokens[k - 1];
     const afterMarker = prev !== undefined && (CORRECTION_MARKERS.has(prev) || (prev === ',' && CORRECTION_MARKERS.has(tokens[k - 2] ?? '')));
@@ -173,6 +184,7 @@ export function parseRxAttrs(tokens: string[], from: number, to: number, default
   let m: RegExpExecArray | null;
   while ((m = durRe.exec(spanText))) {
     const n = Number(m[1]);
+    if (n >= 100 && tokenAt(m.index) === attrStart) continue; // "625 din" right after the drug is the strength
     const unit = /din|day/.test(m[2]) ? 'day' : /hafte|week/.test(m[2]) ? 'week' : 'month';
     durs.push({ value: `${n} ${unit}${n === 1 ? '' : 's'}`, idx: tokenAt(m.index) });
   }

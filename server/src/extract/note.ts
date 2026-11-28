@@ -11,6 +11,7 @@ import {
   type ToothStatus,
 } from '../../../shared/types.ts';
 import { lookupDrug } from './drugs.ts';
+import { doubtAsk, isDoubtAsk, type Doubt } from './negation.ts';
 import { applyRxSafety, applyToothSafety, computeAlerts } from './safety.ts';
 import { isValidFdi } from './teeth.ts';
 
@@ -83,6 +84,10 @@ export function sanitizeNote(input: unknown): DentalNote {
       note.prescriptions.push(rx);
     }
   }
+  if (Array.isArray(n.alertsAcknowledged)) {
+    const ack = n.alertsAcknowledged.filter((x): x is string => typeof x === 'string').map((x) => x.slice(0, 500));
+    if (ack.length) note.alertsAcknowledged = ack;
+  }
   for (const f of ['allergies', 'notes', 'alerts'] as const) {
     if (Array.isArray(n[f])) note[f] = (n[f] as unknown[]).filter((x): x is string => typeof x === 'string').map((x) => x.slice(0, 500));
   }
@@ -124,7 +129,7 @@ export interface ToothDelta { tooth: string; status?: ToothStatus; findings: str
 export interface PlanDelta { tooth?: string; procedure: string }
 export interface RxDelta {
   drug: string; dose?: string; frequency?: string; duration?: string; previous?: string;
-  fuzzy: boolean; unknown?: boolean;
+  fuzzy: boolean; unknown?: boolean; doseGuess?: boolean;
 }
 export interface RxUpdate { dose?: string; frequency?: string; duration?: string; previous?: string; correction: boolean }
 export interface Delta {
@@ -139,6 +144,13 @@ export interface Delta {
   allergies: string[];
   nextVisit?: string | null;
   notes: string[];
+  removeNotes?: string[];
+  /** The line held a "no" or was a question: everything recorded from it must be confirmed. */
+  doubt?: Doubt | null;
+  /** Clearly negated procedures: a matching plan already in the note is questioned. */
+  negatedPlan?: Array<{ tooth?: string; procedure: string }>;
+  /** Drugs the doctor said not to give: a matching prescription is questioned. */
+  stopRx?: string[];
 }
 
 export function emptyDelta(): Delta {
@@ -185,6 +197,8 @@ export function applyDelta(note: DentalNote, delta: Delta, source: string): Chan
     if (moveTooth(note, r.from, r.to, r.explicit, r.phrase)) changes.push({ ...toothChange(note.teeth[r.to]), label: `Tooth ${r.from} → ${r.to}` });
   }
 
+  const touchedRx = new Set<string>();
+  const newPlan = new Set<string>();
   const touchedTeeth = new Map<string, string | undefined>();
   for (const td of delta.teeth) {
     const ex = note.teeth[td.tooth];
@@ -211,6 +225,7 @@ export function applyDelta(note: DentalNote, delta: Delta, source: string): Chan
     const item: PlanItem = { id: newId('plan', note), procedure: pd.procedure, confidence: t ? Math.min(0.9, t.confidence) : 0.85, needsConfirm: false, source: src };
     if (pd.tooth) item.tooth = pd.tooth;
     note.plan.push(item);
+    newPlan.add(item.id);
     changes.push(planChange(item));
     if (pd.tooth && !touchedTeeth.has(pd.tooth)) touchedTeeth.set(pd.tooth, undefined);
   }
@@ -234,7 +249,8 @@ export function applyDelta(note: DentalNote, delta: Delta, source: string): Chan
       if (rd.previous) ex.previous = rd.previous;
       else if (oldDose && rd.dose && oldDose !== rd.dose) ex.previous = oldDose;
       ex.source = src;
-      applyRxSafety(ex, { fuzzy: rd.fuzzy && ex.confidence < 1, unknown: rd.unknown, doseChanged: oldDose !== ex.dose });
+      touchedRx.add(ex.id);
+      applyRxSafety(ex, { fuzzy: rd.fuzzy && ex.confidence < 1, unknown: rd.unknown, doseChanged: oldDose !== ex.dose, doseGuess: rd.doseGuess });
       changes.push(rxChange(ex));
     } else {
       const rx: Prescription = { id: newId('rx', note), drug: rd.drug, confidence: 0.9, needsConfirm: false, source: src };
@@ -242,8 +258,9 @@ export function applyDelta(note: DentalNote, delta: Delta, source: string): Chan
       if (rd.frequency) rx.frequency = rd.frequency;
       if (rd.duration) rx.duration = rd.duration;
       if (rd.previous) rx.previous = rd.previous;
-      applyRxSafety(rx, { fuzzy: rd.fuzzy, unknown: rd.unknown, doseChanged: true });
+      applyRxSafety(rx, { fuzzy: rd.fuzzy, unknown: rd.unknown, doseChanged: true, doseGuess: rd.doseGuess });
       note.prescriptions.push(rx);
+      touchedRx.add(rx.id);
       changes.push(rxChange(rx));
     }
   }
@@ -267,6 +284,47 @@ export function applyDelta(note: DentalNote, delta: Delta, source: string): Chan
       changes.push(rxChange(rx));
     }
   }
+
+  // ---- doubt: nothing from a line with a "no" or a question is saved without the doctor's answer
+  const flag = (x: { needsConfirm: boolean; ask?: string }, ask: string): void => {
+    if (x.needsConfirm && !isDoubtAsk(x.ask)) return; // already being asked about something more specific
+    x.needsConfirm = true;
+    x.ask = ask;
+  };
+  const relabel = (): void => {
+    for (const c of changes) {
+      if (c.kind === 'tooth' && note.teeth[c.key]) c.needsConfirm = note.teeth[c.key].needsConfirm;
+      if (c.kind === 'plan') c.needsConfirm = note.plan.find((p) => p.id === c.key)?.needsConfirm ?? c.needsConfirm;
+      if (c.kind === 'rx') c.needsConfirm = note.prescriptions.find((r) => r.id === c.key)?.needsConfirm ?? c.needsConfirm;
+    }
+  };
+  if (delta.doubt) {
+    for (const tooth of touchedTeeth.keys()) {
+      const e = note.teeth[tooth];
+      if (e) flag(e, doubtAsk(delta.doubt, `Tooth ${toothLabel(e).replace(':', ',')}`));
+    }
+    for (const p of note.plan) if (newPlan.has(p.id) && !(p.tooth && note.teeth[p.tooth]?.needsConfirm)) flag(p, doubtAsk(delta.doubt, planText(p)));
+    for (const r of note.prescriptions) if (touchedRx.has(r.id)) flag(r, doubtAsk(delta.doubt, rxText(r)));
+  }
+  for (const np of delta.negatedPlan ?? []) {
+    for (const p of note.plan) {
+      if (newPlan.has(p.id) || p.procedure.toLowerCase() !== np.procedure.toLowerCase() || (np.tooth && p.tooth !== np.tooth)) continue;
+      p.needsConfirm = true;
+      p.ask = `You said no ${p.procedure.toLowerCase()}${p.tooth ? ` on ${p.tooth}` : ''}. Keep it in the plan?`;
+      changes.push(planChange(p, 'Check plan: '));
+    }
+  }
+  for (const drug of delta.stopRx ?? []) {
+    for (const r of note.prescriptions) {
+      if (touchedRx.has(r.id) || !sameDrug(r.drug.split(' ')[0], drug.split(' ')[0])) continue;
+      r.needsConfirm = true;
+      r.ask = `You said not to give ${r.drug}. Keep it in the prescription?`;
+      changes.push(rxChange(r, 'Check Rx: '));
+    }
+  }
+  relabel();
+
+  if (delta.removeNotes?.length) note.notes = note.notes.filter((n) => !delta.removeNotes!.includes(n));
 
   for (const a of delta.allergies) {
     if (note.allergies.some((x) => x.toLowerCase() === a.toLowerCase())) continue;
@@ -299,6 +357,9 @@ export function applyDelta(note: DentalNote, delta: Delta, source: string): Chan
 export function finalizeNote(note: DentalNote, changes: Change[]): void {
   const before = new Set(note.alerts);
   note.alerts = computeAlerts(note);
+  const ack = (note.alertsAcknowledged ?? []).filter((a) => note.alerts.includes(a));
+  if (ack.length) note.alertsAcknowledged = ack;
+  else delete note.alertsAcknowledged;
   const after = new Set(note.alerts);
   for (const a of after) if (!before.has(a)) changes.push({ kind: 'alert', key: a, label: `Alert: ${a}`, needsConfirm: false });
   for (const a of before) if (!after.has(a)) changes.push({ kind: 'alert', key: a, label: `Alert cleared: ${a}`, needsConfirm: false });

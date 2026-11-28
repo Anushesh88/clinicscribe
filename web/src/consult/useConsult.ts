@@ -611,7 +611,7 @@ export function useConsult(opts: ConsultOptions) {
         err = e;
       }
       // A plain "haan / yes" to the asked item can always be settled on the client.
-      if ((!res || res.action === 'unknown') && before && reviewYesNo(text) === 'yes') {
+      if ((!res || res.action === 'unknown') && before && before.kind !== 'alert' && reviewYesNo(text) === 'yes') {
         res = {
           action: 'confirm',
           note: confirmItem(noteRef.current, before.kind, before.key),
@@ -647,7 +647,7 @@ export function useConsult(opts: ConsultOptions) {
         {
           action: 'confirm',
           note: n,
-          reply: 'Confirmed.',
+          reply: item.kind === 'alert' ? 'Kept, and noted as your decision.' : 'Confirmed.',
           changes: [{ kind: item.kind, key: item.key, label: `${item.label} — confirmed`, needsConfirm: false }],
           engine: 'rules',
         },
@@ -656,10 +656,22 @@ export function useConsult(opts: ConsultOptions) {
     });
   };
 
+  /** Rechecks allergies after a medicine was edited by hand (saving rechecks them again). */
+  const withFreshAlerts = async (note: DentalNote): Promise<DentalNote> => {
+    try {
+      const r = await api.command({ text: 'read pending', note, phase: 'review', lang: optsRef.current.lang, focus: null });
+      return { ...note, alerts: r.note.alerts };
+    } catch {
+      return note;
+    }
+  };
+
   const editPending = (item: PendingItem, values: EditValues) => {
     enqueue(async () => {
       const r = editItemOp(noteRef.current, item.kind, item.key, values);
-      await applyReviewResult({ action: 'edit', note: r.note, reply: 'Changed.', changes: r.changes, engine: 'rules' }, focusRef.current);
+      const note = item.kind === 'rx' || item.kind === 'alert' ? await withFreshAlerts(r.note) : r.note;
+      const reply = item.kind === 'alert' ? `${r.changes[0]?.label ?? 'Removed'}.` : 'Changed.';
+      await applyReviewResult({ action: 'edit', note, reply, changes: r.changes, engine: 'rules' }, focusRef.current);
     });
   };
 

@@ -4,6 +4,7 @@ import type { DentalNote, Prescription, ToothEntry } from '../../../shared/types
 import { drugBaseName, findDrugByName, lookupDrug, type DrugClass } from './drugs.ts';
 import { capitalize, numberToWords, soundAlike } from './numbers.ts';
 import { KNOWN_WORDS, type Norm } from './normalize.ts';
+import { CLAUSE_BREAKS, isDoubtAsk, isNegator } from './negation.ts';
 import { positionAsk } from './teeth.ts';
 
 // ---------- teeth ----------
@@ -22,7 +23,8 @@ export function applyToothSafety(note: DentalNote, tooth: string, phrase?: strin
   if (planned && e.confidence < 0.9) {
     e.needsConfirm = true;
     e.ask = positionAsk(tooth, phrase);
-  } else {
+  } else if (!(e.needsConfirm && isDoubtAsk(e.ask))) {
+    // a "no" or a question is only settled by the doctor's answer
     e.needsConfirm = false;
     delete e.ask;
   }
@@ -39,12 +41,19 @@ export function soundAlikeAsk(rx: Prescription): string | null {
   return `${drugBaseName(rx.drug)} ${rx.dose}. ${capitalize(numberToWords(n))} or ${numberToWords(alt)}?`;
 }
 
+/** Asks that only the doctor's answer may clear. */
+function isStickyAsk(ask: string | undefined): boolean {
+  return isDoubtAsk(ask) || !!ask?.startsWith('You said not to give');
+}
+
+export const isNoDoseAsk = (ask: string | undefined): boolean => !!ask && ask.includes(': no dose heard.');
+
 export function isDrugAsk(ask: string | undefined): boolean {
   return !!ask && (ask.startsWith('Did you mean') || ask.startsWith('Drug name:'));
 }
 
 /** Set needsConfirm/ask on a prescription touched in this turn. */
-export function applyRxSafety(rx: Prescription, opts: { fuzzy?: boolean; unknown?: boolean; doseChanged?: boolean }): void {
+export function applyRxSafety(rx: Prescription, opts: { fuzzy?: boolean; unknown?: boolean; doseChanged?: boolean; doseGuess?: boolean }): void {
   if (opts.fuzzy) {
     rx.needsConfirm = true;
     rx.confidence = Math.min(rx.confidence, 0.6);
@@ -58,6 +67,19 @@ export function applyRxSafety(rx: Prescription, opts: { fuzzy?: boolean; unknown
     return;
   }
   if (rx.needsConfirm && isDrugAsk(rx.ask)) return; // drug still unconfirmed
+  if (rx.needsConfirm && isStickyAsk(rx.ask)) return;
+  if (opts.doseGuess && rx.dose) {
+    rx.needsConfirm = true;
+    rx.confidence = Math.min(rx.confidence, 0.7);
+    rx.ask = `${drugBaseName(rx.drug)}: is the dose ${rx.dose}?`;
+    return;
+  }
+  // a tablet or liquid with no strength heard (gels and pastes have none)
+  if (!rx.dose && rx.confidence < 1 && (lookupDrug(rx.drug)?.unit ?? 'mg')) {
+    rx.needsConfirm = true;
+    rx.ask = `${drugBaseName(rx.drug)}: no dose heard. Save it without a dose?`;
+    return;
+  }
   const sa = soundAlikeAsk(rx);
   if (sa && (opts.doseChanged || rx.confidence < 1)) {
     rx.needsConfirm = true;
@@ -89,30 +111,99 @@ const ALLERGENS: Allergen[] = [
 
 const ALLERGY_TRIGGER = /\b(?:allergy|allergic|reaction|rashes|rash)\b|\bsuit nahi\b/;
 
-export interface AllergyResult { allergies: string[]; noneKnown: boolean }
+export interface AllergyResult {
+  allergies: string[];
+  /** Allergens the speaker said they do NOT react to. */
+  denied: string[];
+  /** Allergens named in the line, whether or not it was stated (used for questions). */
+  mentioned: string[];
+  noneKnown: boolean;
+}
 
-export function extractAllergies(norm: Norm): AllergyResult {
-  const toks = norm.tokens.filter((t) => t !== ',');
-  const text = toks.join(' ');
-  if (!ALLERGY_TRIGGER.test(text)) return { allergies: [], noneKnown: false };
-  if (/\b(?:no|koi|nil|without)(?: known)?(?: drug)? (?:allergy|allergies)\b|\ballergy nahi\b|\bnot allergic\b|\ballergic nahi\b/.test(text)) {
-    return { allergies: [], noneKnown: true };
+const ALLERGY_WORDS = new Set(['allergy', 'allergic', 'reaction', 'rash', 'rashes']);
+
+/** Is the drug at tokens[start, end) named as an allergen ("Augmentin se allergy", "allergic to Augmentin")? */
+export function isAllergyMention(tokens: string[], start: number, end: number): boolean {
+  for (let k = end; k < Math.min(tokens.length, end + 4); k++) {
+    if (CLAUSE_BREAKS.has(tokens[k])) break;
+    if (ALLERGY_WORDS.has(tokens[k])) return true;
+    if (tokens[k] === 'suit' && tokens.slice(k, k + 3).includes('nahi')) return true;
+    if (!['se', 'ki', 'ka', 'ke', 'wali', 'bhi', 'mujhe', 'unko', 'inko', 'aapko', 'patient', 'ko', 'koi'].includes(tokens[k])) break;
   }
-  const found: string[] = [];
-  for (const a of ALLERGENS) if (a.terms.some((t) => toks.includes(t))) found.push(a.label);
-  // drug names ("allergic to Augmentin" → Augmentin)
-  for (let i = 0; i < toks.length; i++) {
-    if (ALLERGENS.some((a) => a.terms.includes(toks[i]))) continue;
-    const d = findDrugByName(toks[i]);
-    if (d && !d.fuzzy && toks[i].length > 3) found.push(d.display);
+  const before = tokens.slice(Math.max(0, start - 3), start).join(' ');
+  return /\b(?:allergic|allergy|reaction) (?:to|from|of)(?: the)?$/.test(before);
+}
+
+/** Only these may stand between an allergen and the "nahi" / "no" that denies it. */
+const DENY_AFTER = new Set(['se', 'ki', 'ka', 'ke', 'ko', 'koi', 'bhi', 'allergy', 'allergic', 'reaction', 'mujhe', 'unko', 'inko', 'patient', 'to', 'tak', 'kabhi', 'abhi', 'bilkul', 'wali', 'any', 'known', 'hui', 'hua', 'hoti', 'hota', 'problem', 'dikkat']);
+const DENY_BEFORE = new Set(['known', 'drug', 'allergy', 'allergic', 'to', 'from', 'of', 'any', 'the', 'history', 'reaction', 'am', 'is', 'are', 'or']);
+
+/** Clearly "not allergic to it"? When in doubt the allergy is kept: missing one is the dangerous mistake. */
+function allergenDenied(tokens: string[], start: number, end: number, others: number[]): boolean {
+  const nextOther = Math.min(tokens.length, ...others.filter((o) => o >= end));
+  for (let k = end; k < nextOther; k++) {
+    if (tokens[k] === 'nahi') return isNegator(tokens, k) && tokens[k - 1] !== 'suit'; // "suit nahi karta" IS a reaction
+    if (!DENY_AFTER.has(tokens[k])) break;
   }
-  if (!found.length) {
+  const prevOther = Math.max(-1, ...others.filter((o) => o < start));
+  for (let k = start - 1; k > prevOther; k--) {
+    const t = tokens[k];
+    if (['no', 'not', 'nil', 'without', 'never'].includes(t) || t === 't') return isNegator(tokens, k);
+    if (!DENY_BEFORE.has(t)) break;
+  }
+  return false;
+}
+
+export const talksAboutAllergy = (norm: Norm): boolean => ALLERGY_TRIGGER.test(norm.tokens.filter((t) => t !== ',').join(' '));
+
+/** `answering`: the previous line asked about allergies, so a bare "haan, penicillin se" counts. */
+export function extractAllergies(norm: Norm, answering = false): AllergyResult {
+  const tokens = norm.tokens;
+  const text = tokens.filter((t) => t !== ',').join(' ');
+  const none: AllergyResult = { allergies: [], denied: [], mentioned: [], noneKnown: false };
+  if (!answering && !ALLERGY_TRIGGER.test(text)) return none;
+  const items: Array<{ label: string; start: number; end: number }> = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const a = ALLERGENS.find((x) => x.terms.includes(tokens[i]));
+    if (a) {
+      items.push({ label: a.label, start: i, end: i + 1 });
+      continue;
+    }
+    // a drug counts only when it is named as the allergen, not when it is prescribed instead
+    const d = tokens[i].length > 3 ? findDrugByName(tokens[i]) : null;
+    if (d && !d.fuzzy && (answering || isAllergyMention(tokens, i, i + 1))) items.push({ label: d.display, start: i, end: i + 1 });
+  }
+  if (!items.length) {
     // "X se allergy", "X ki allergy", "allergic to X", "allergy to X"
     const m = /\b(\w+) (?:se|ki|ka|ke|wali) (?:allergy|reaction)\b/.exec(text) ?? /\b(?:allergic|allergy) (?:to|from|of) (\w+)/.exec(text) ?? /\b(\w+) allergy\b/.exec(text);
     const w = m?.[1];
-    if (w && w.length >= 3 && /^[a-z]+$/.test(w) && !KNOWN_WORDS.has(w)) found.push(capitalize(w));
+    if (w && w.length >= 3 && /^[a-z]+$/.test(w) && !KNOWN_WORDS.has(w)) {
+      const i = tokens.indexOf(w);
+      items.push({ label: capitalize(w), start: i, end: i + 1 });
+    }
   }
-  return { allergies: [...new Set(found)], noneKnown: false };
+  if (!items.length) {
+    const noneKnown = /\b(?:no|koi|nil|without)(?: known)?(?: drug)? allergy\b.*\bnahi\b|\b(?:no|nil|without)(?: known)?(?: drug)? allergy\b|\ballergy nahi\b|\bnot allergic\b|\ballergic nahi\b/.test(text) && !/\b(?:pata|maloom|yaad|ya) nahi\b/.test(text);
+    return { ...none, noneKnown };
+  }
+  const out: AllergyResult = { allergies: [], denied: [], mentioned: [], noneKnown: false };
+  const JOIN = new Set(['aur', 'and', 'ya', 'or', ',']);
+  let denied = false;
+  for (let n = items.length - 1; n >= 0; n--) {
+    const it = items[n];
+    const next = items[n + 1];
+    const others = items.filter((o) => o !== it).map((o) => o.start);
+    // "penicillin aur sulfa se allergy nahi hai": joined names share one verdict
+    const joined = !!next && next.start > it.end && tokens.slice(it.end, next.start).every((t) => JOIN.has(t));
+    denied = (joined && denied) || allergenDenied(tokens, it.start, it.end, others);
+    out.mentioned.push(it.label);
+    (denied ? out.denied : out.allergies).push(it.label);
+  }
+  // said both ways in one line ("allergy nahi hai… haan hai"): keep it as an allergy
+  out.allergies = [...new Set(out.allergies)];
+  out.denied = [...new Set(out.denied)].filter((x) => !out.allergies.includes(x));
+  out.mentioned = [...new Set(out.mentioned)];
+  return out;
 }
 
 function allergenProfile(label: string): { classes: Set<string>; ingredients: Set<string> } {

@@ -6,6 +6,8 @@
 import { DEVA_NUMBERS } from './numbers.ts';
 
 export const DEVA_WORDS: Array<[string, string]> = [
+  // negation, questions, joining words
+  ['मत', 'mat'], ['ज़रूरत', 'zaroorat'], ['जरूरत', 'zaroorat'], ['जरुरत', 'zaroorat'], ['बिना', 'bina'], ['बंद', 'band'], ['क्या', 'kya'], ['लेकिन', 'lekin'], ['मगर', 'magar'], ['कोई', 'koi'], ['देना', 'dena'], ['देनी', 'dena'], ['देंगे', 'denge'], ['लेंगे', 'lenge'], ['करवाना', 'karwana'], ['इसलिए', 'isliye'], ['पता', 'pata'], ['रखो', 'rakho'], ['रखें', 'rakho'], ['रखना', 'rakho'], ['कीप', 'keep'],
   // grammar / fillers
   ['है', 'hai'], ['हैं', 'hai'], ['हे', 'hai'], ['था', 'tha'], ['थी', 'thi'], ['थे', 'the'], ['का', 'ka'], ['की', 'ki'],
   ['के', 'ke'], ['को', 'ko'], ['में', 'mein'], ['मे', 'mein'], ['मैं', 'main'], ['से', 'se'], ['पर', 'par'], ['और', 'aur'],

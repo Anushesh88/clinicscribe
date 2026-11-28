@@ -4,6 +4,7 @@
 import { splitAtWakeWord, splitWakeWord } from './wake.ts';
 import { matchLocalCommand, parseConsent, parsePatientCommand, parseYesNo } from './commands.ts';
 import { parseSpokenNumber } from './text.ts';
+import { mergeMobileFinals, singleMicClient } from './platform.ts';
 
 // node:test / node:assert are loaded through a computed specifier so this file also passes the
 // web tsconfig, which has no @types/node.
@@ -207,4 +208,25 @@ test('parseSpokenNumber', () => {
   assert.equal(parseSpokenNumber('Fifteen.'), 15);
   assert.equal(parseSpokenNumber('Ramesh'), null);
   assert.equal(parseSpokenNumber('42 or 67'), null);
+});
+
+// ---------- phones ----------
+
+test('singleMicClient: phones and tablets let recognition own the mic', () => {
+  const ua = (userAgent: string, maxTouchPoints = 0) => singleMicClient({ userAgent, maxTouchPoints });
+  assert.equal(ua('Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/142.0.0.0 Mobile Safari/537.36', 5), true);
+  assert.equal(ua('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1', 5), true);
+  assert.equal(ua('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15', 5), true); // iPad
+  assert.equal(ua('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/142.0.0.0 Safari/537.36'), false);
+  assert.equal(ua('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/142.0.0.0 Edg/142.0.0.0', 10), false); // touch laptop
+  assert.equal(singleMicClient(undefined), false);
+});
+
+test('mergeMobileFinals: drops Android repeats, keeps new words', () => {
+  assert.equal(mergeMobileFinals(['36', '36 mein', '36 mein RCT karna hai']), '36 mein RCT karna hai');
+  assert.equal(mergeMobileFinals(['36 mein RCT', '36 mein']), '36 mein RCT');
+  assert.equal(mergeMobileFinals(['Augmentin 625', 'din mein do baar']), 'Augmentin 625 din mein do baar');
+  assert.equal(mergeMobileFinals(['haan', 'haan']), 'haan');
+  assert.equal(mergeMobileFinals(['3', '36']), '3 36'); // not a word-prefix: nothing is thrown away
+  assert.equal(mergeMobileFinals(['', '  ']), '');
 });

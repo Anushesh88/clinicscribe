@@ -104,6 +104,7 @@ export function parseNote(v: unknown, field = 'note'): DentalNote {
     allergies: stringArray(v.allergies ?? base.allergies, `${field}.allergies`),
     notes: stringArray(v.notes ?? base.notes, `${field}.notes`),
     alerts: stringArray(v.alerts ?? base.alerts, `${field}.alerts`),
+    ...(v.alertsAcknowledged === undefined ? {} : { alertsAcknowledged: stringArray(v.alertsAcknowledged, `${field}.alertsAcknowledged`) }),
   };
 }
 

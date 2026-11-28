@@ -63,9 +63,11 @@ Errors are returned as `{ "error": "message" }` with a 4xx or 5xx status. On fir
 - **High-stakes values** are set to `needsConfirm: true` with an `ask` question. Saving is blocked until they are confirmed. They are:
   - tooth numbers inferred from position words when treatment is planned on that tooth (caries, RCT, extraction, crown, or a plan item). An FDI number said directly, like "36", is confident, and so is a position-derived tooth with no planned treatment (e.g. an existing filling).
   - drug names that only matched fuzzily
+  - a missing dose (gels and pastes excepted), or a small bare number before "din mein"
+  - anything recorded from a line that contains a "no" or is a question
   - doses containing a sound-alike number (13/30, 14/40, 15/50, 16/60, 17/70, 18/80, 19/90)
 - **Self-corrections.** For "500 mg… nahi, 625 mg", "no, 37" or "sorry, …", keep the last value and store the old one in `previous`; the UI shows it struck through.
-- **Allergy conflicts.** For example, a penicillin allergy plus amoxicillin / Augmentin / Amoxyclav / Mox / ampicillin produces an alert such as "Penicillin allergy: Augmentin prescribed". `alerts` are recomputed on every response, and the UI shows them as a red banner.
+- **Allergy conflicts.** For example, a penicillin allergy plus amoxicillin / Augmentin / Amoxyclav / Mox / ampicillin produces an alert such as "Penicillin allergy: Augmentin prescribed". `alerts` are recomputed on every response and on save, and the UI shows them as a red banner. Each alert is a pending item until the doctor says keep (stored in `alertsAcknowledged` and the notes) or remove.
 - **Unknown command.** The app replies "Sorry, I didn't get that. Try pause, resume, note, change or save." After 2 unknowns in a row, the UI shows the command list.
 - **No key.** A neutral header badge says "AI key not set: using built-in rules". It is not an error. If the LLM fails or times out, the server falls back to rules, `warning` is set and the UI shows a small toast.
 - **No Web Speech API** (for example in Firefox): banner "Live voice needs Chrome or Edge. You can still type or run the demo."

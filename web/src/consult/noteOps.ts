@@ -1,5 +1,5 @@
 // Pure note edits the client makes itself (tap Confirm / Edit in Review, click a tooth).
-import { FDI_LOWER, FDI_UPPER, TOOTH_STATUS_LABEL } from '../../../shared/types.ts';
+import { alertIsAbout, alertKeptNote, FDI_LOWER, FDI_UPPER, TOOTH_STATUS_LABEL } from '../../../shared/types.ts';
 import type { Change, ChangeKind, DentalNote, ToothEntry, ToothStatus } from '../../../shared/types.ts';
 
 const ALL_FDI = new Set([...FDI_UPPER, ...FDI_LOWER]);
@@ -58,6 +58,15 @@ export function confirmItem(note: DentalNote, kind: ChangeKind, key: string): De
       return { ...note, plan: note.plan.map((p) => (p.id === key ? settle(p) : p)) };
     case 'rx':
       return { ...note, prescriptions: note.prescriptions.map((r) => (r.id === key ? settle(r) : r)) };
+    case 'alert': {
+      // "Keep anyway": recorded in the note as the doctor's decision
+      const kept = alertKeptNote(key);
+      return {
+        ...note,
+        alertsAcknowledged: [...new Set([...(note.alertsAcknowledged ?? []), key])],
+        notes: note.notes.includes(kept) ? note.notes : [...note.notes, kept],
+      };
+    }
     default:
       return note;
   }
@@ -165,6 +174,14 @@ export function editItem(
       const r = prescriptions.find((x) => x.id === key);
       const label = r ? [r.drug, r.dose, r.frequency, r.duration].filter(Boolean).join(', ') : '';
       return { note: { ...note, prescriptions }, changes: r ? [{ kind: 'rx', key, label, needsConfirm: false }] : [] };
+    }
+    case 'alert': {
+      // "Remove medicine"
+      const gone = note.prescriptions.filter((r) => alertIsAbout(key, r.drug));
+      return {
+        note: { ...note, prescriptions: note.prescriptions.filter((r) => !gone.includes(r)), alerts: note.alerts.filter((a) => a !== key) },
+        changes: gone.map((r) => ({ kind: 'rx' as const, key: r.id, label: `Removed ${r.drug}`, needsConfirm: false })),
+      };
     }
     case 'complaint':
     case 'nextVisit': {

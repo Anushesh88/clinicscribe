@@ -77,6 +77,8 @@ export interface DentalNote {
   notes: string[]; // free notes, e.g. from "Scribe, note: ..."
   /** Derived safety alerts, recomputed on every extract/command, e.g. allergy–drug conflicts. */
   alerts: string[];
+  /** Alerts the doctor chose to keep. Any other alert blocks saving (see pendingConfirmations). */
+  alertsAcknowledged?: string[];
 }
 
 export interface TranscriptLine {
@@ -214,9 +216,20 @@ export interface PendingItem {
   ask: string;
 }
 
+/** What the note says when the doctor keeps a medicine despite an alert. */
+export const alertKeptNote = (alert: string): string => `Doctor kept despite alert: ${alert}`;
+
+/** Is this prescription the one an alert is about? ("Penicillin allergy: Augmentin prescribed…") */
+export function alertIsAbout(alert: string, drug: string): boolean {
+  return alert.includes(`: ${drug} prescribed`);
+}
+
 /** Items that still need the doctor's confirmation, in the order Review should ask about them. */
 export function pendingConfirmations(note: DentalNote): PendingItem[] {
   const out: PendingItem[] = [];
+  for (const a of note.alerts) {
+    if (!note.alertsAcknowledged?.includes(a)) out.push({ kind: 'alert', key: a, label: a, ask: `${a}. Say keep, or remove.` });
+  }
   if (note.chiefComplaint?.needsConfirm) {
     out.push({ kind: 'complaint', key: 'chiefComplaint', label: note.chiefComplaint.value, ask: note.chiefComplaint.ask ?? `Chief complaint: ${note.chiefComplaint.value}. Correct?` });
   }

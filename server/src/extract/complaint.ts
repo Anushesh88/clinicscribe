@@ -34,10 +34,25 @@ function durationOf(text: string): string | null {
   return null;
 }
 
+/** Mentioned and not denied: "dard nahi hai" / "no pain" is not pain, but "dard nahi ja raha" is. */
+function present(re: RegExp, text: string): boolean {
+  const g = new RegExp(re.source, 'g');
+  let m: RegExpExecArray | null;
+  while ((m = g.exec(text))) {
+    const after = text.slice(m.index + m[0].length);
+    const before = text.slice(0, m.index);
+    const denied =
+      /^ (?:(?:bhi|to|bilkul|koi|abhi|wala|ka|ki|se|pani|lagta|hota|hoti) ){0,3}nahi(?= (?:hai|hota|hoti|tha|thi|ho raha|ho rahi|hua|lagta|lagti|aata|aati|lekin|aur|bas)\b|$)/.test(after) ||
+      /\b(?:no|not|without|nil)(?: any)? $/.test(before);
+    if (!denied) return true;
+  }
+  return false;
+}
+
 /** Build a complaint summary from patient speech, or null if no symptom is mentioned. */
 export function extractComplaint(norm: Norm): string | null {
   const text = norm.tokens.filter((t) => t !== ',').join(' ');
-  const found = SYMPTOMS.filter(([, re]) => re.test(text)).map(([s]) => s);
+  const found = SYMPTOMS.filter(([, re]) => present(re, text)).map(([s]) => s);
   if (/\b(?:sensitivity|sensitive|jhanjhanahat)\b/.test(text) && !found.some((s) => s.startsWith('sensitivity'))) found.push('sensitivity');
   if (!found.length) return null;
   const { vertical, side } = findRegion(norm.tokens);

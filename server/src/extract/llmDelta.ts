@@ -34,9 +34,18 @@ export async function llmDelta(input: SegmentInput, rules: { delta: Delta; speak
   const delta = emptyDelta();
   // allergies: union of model and rules (safety-critical, never dropped)
   const allergies = new Set(rules.delta.allergies);
-  for (const a of arr(out.allergies)) { const v = s(a, 40); if (v) allergies.add(capitalize(v)); }
+  const settledByRules = rules.delta.notes.join(' | ').toLowerCase(); // denied, or only asked about
+  for (const a of arr(out.allergies)) {
+    const v = s(a, 40);
+    if (v && !settledByRules.includes(`${v.toLowerCase()} allergy`)) allergies.add(capitalize(v));
+  }
   delta.allergies = [...allergies];
   delta.notes = rules.delta.notes;
+  delta.removeNotes = rules.delta.removeNotes;
+  // a "no" or a question heard by the rules makes everything the model extracts from this line unconfirmed
+  delta.doubt = rules.delta.doubt;
+  delta.negatedPlan = rules.delta.negatedPlan;
+  delta.stopRx = rules.delta.stopRx;
   const complaint = s(out.chiefComplaint, 200);
   if (complaint && (speaker !== 'doctor' || input.mode === 'dictation')) delta.complaint = capitalize(complaint);
   if (speaker === 'patient') return { delta, speaker };
@@ -70,6 +79,7 @@ export async function llmDelta(input: SegmentInput, rules: { delta: Delta; speak
     const entry = lookupDrug(drug) ?? m?.entry ?? null;
     // a drug name the rules did not hear clearly in this line must be confirmed
     const fuzzy = !!entry && (!heard.has(entry.key) || !!m?.fuzzy);
+    if (entry && (delta.stopRx ?? []).some((x) => findDrugByName(x.split(' ')[0])?.entry.key === entry.key)) continue; // "mat lena"
     delta.prescriptions.push({
       drug: entry && m?.fuzzy ? m.display : capitalize(drug),
       dose: cleanDose(o.dose),

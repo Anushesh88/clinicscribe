@@ -9,6 +9,7 @@ import type { MeterStartResult } from './meter.ts';
 import { UNCLEAR_CONFIDENCE, VOICE_MESSAGES, langNotSupportedMessage } from './messages.ts';
 import { splitAtWakeWord } from './wake.ts';
 import { trimEdgePunct } from './text.ts';
+import { mergeMobileFinals, singleMicClient } from './platform.ts';
 
 export interface EngineSnapshot {
   state: MicState;
@@ -53,6 +54,8 @@ const MAX_FAST_FAILS = 8;
 const MAX_NETWORK_FAILS = 6;
 /** Gap between TTS ending and recognition restarting, so the tail of our own voice is not heard. */
 const RESUME_AFTER_SPEAK_MS = 200;
+/** Phones: the speech service needs a moment to release the mic between sessions. */
+const MOBILE_RESTART_MS = 350;
 
 const E_NOT_SUPPORTED: VoiceErrorInfo = { code: 'not-supported', message: VOICE_MESSAGES.notSupported };
 const E_NOT_ALLOWED: VoiceErrorInfo = { code: 'not-allowed', message: VOICE_MESSAGES.notAllowed };
@@ -91,6 +94,8 @@ export class VoiceEngine {
   /** Mic permission was checked for this run (getUserMedia succeeded or is unavailable). */
   private micChecked = false;
   private meter: MicLevelMeter | null = null;
+  /** Phones and tablets: recognition owns the mic, so there is no level meter (see platform.ts). */
+  private readonly singleMic = singleMicClient(typeof navigator === 'undefined' ? undefined : navigator);
 
   // current recognition session
   private rec: SpeechRecognitionLike | null = null;
@@ -99,6 +104,8 @@ export class VoiceEngine {
   private sessionHadResult = false;
   private sessionError: string | null = null;
   private emittedFinals = new Set<number>();
+  /** Phones: finals of the current session, delivered once when it ends. */
+  private mobileFinals = new Map<number, { text: string; confidence: number | undefined }>();
   private restartTimer: Timer | null = null;
   private healthyTimer: Timer | null = null;
   private fastFailures = 0;
@@ -247,6 +254,16 @@ export class VoiceEngine {
 
   private openMic(): void {
     this.closeMeter();
+    if (this.singleMic) {
+      // Never open the mic ourselves: recognition asks for permission and reports 'not-allowed' itself.
+      if (typeof window !== 'undefined' && window.isSecureContext === false) {
+        this.fail(E_INSECURE);
+        return;
+      }
+      this.micChecked = true;
+      this.sync();
+      return;
+    }
     const meter = new MicLevelMeter((lvl) => this.onLevel(meter, lvl));
     this.meter = meter;
     void meter.start().then((res) => this.onMicResult(meter, res));
@@ -356,7 +373,7 @@ export class VoiceEngine {
       return;
     }
     rec.lang = this.lang;
-    rec.continuous = true;
+    rec.continuous = !this.singleMic; // phones: one utterance per session, restarted automatically
     rec.interimResults = true;
     rec.maxAlternatives = 1;
     this.rec = rec;
@@ -365,6 +382,7 @@ export class VoiceEngine {
     this.sessionHadResult = false;
     this.sessionError = null;
     this.emittedFinals = new Set();
+    this.mobileFinals = new Map();
     rec.onstart = () => {
       if (this.rec === rec) this.onSessionStart(rec);
     };
@@ -423,7 +441,10 @@ export class VoiceEngine {
       const alt = r ? r[0] : undefined;
       if (!r || !alt) continue;
       if (r.isFinal) {
-        if (!this.emittedFinals.has(i)) {
+        if (this.singleMic) {
+          this.mobileFinals.set(i, { text: alt.transcript, confidence: alt.confidence });
+          interim += ` ${alt.transcript}`;
+        } else if (!this.emittedFinals.has(i)) {
           this.emittedFinals.add(i);
           finals.push({ text: alt.transcript, confidence: alt.confidence });
         }
@@ -489,7 +510,7 @@ export class VoiceEngine {
       case 'bad-grammar':
         return;
       case 'audio-capture':
-        this.fail(E_NO_MIC);
+        this.fail(this.singleMic ? E_MIC_BUSY : E_NO_MIC); // on a phone the mic exists but is in use
         return;
       case 'not-allowed':
         this.fail(typeof window !== 'undefined' && window.isSecureContext === false ? E_INSECURE : E_NOT_ALLOWED);
@@ -516,6 +537,8 @@ export class VoiceEngine {
     const deliberate = this.recStopping;
     this.recStopping = false;
     this.interim = '';
+    this.flushMobileFinals();
+    if (this.destroyed || this.rec) return; // the handler stopped or restarted us
     if (!this.wantRecognition()) {
       this.emit();
       return;
@@ -546,8 +569,18 @@ export class VoiceEngine {
     this.emit();
   }
 
+  /** Phones: deliver what this session heard, once, without Android's repeats. */
+  private flushMobileFinals(): void {
+    if (!this.mobileFinals.size) return;
+    const finals = [...this.mobileFinals.entries()].sort((a, b) => a[0] - b[0]).map(([, f]) => f);
+    this.mobileFinals = new Map();
+    const known = finals.map((f) => f.confidence).filter((c): c is number => typeof c === 'number' && c > 0);
+    if (this.mode !== 'off') this.deliver(mergeMobileFinals(finals.map((f) => f.text)), known.length ? Math.min(...known) : undefined);
+  }
+
   private scheduleRestart(ms: number): void {
     this.clearRestart();
+    if (this.singleMic) ms = Math.max(ms, MOBILE_RESTART_MS);
     this.restartTimer = setTimeout(() => {
       this.restartTimer = null;
       if (this.wantRecognition() && !this.rec) this.startSession();

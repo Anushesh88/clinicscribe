@@ -17,7 +17,7 @@ export const VOICE_MESSAGES = {
     "Speech recognition isn't allowed here. Click the lock icon in the address bar and allow the microphone, or use Chrome or Edge.",
   insecure: 'The microphone only works on https or localhost. Open the app through localhost or https.',
   noMic: 'No microphone found. Plug one in or check your sound settings, then press Start again.',
-  micBusy: "Can't open the microphone. Close other apps that are using it, then press Start again.",
+  micBusy: "Can't open the microphone. Close other apps or tabs that are using it, then press Start again.",
   network: 'Speech service unreachable. Check your internet.',
   keepsStopping: 'Speech recognition keeps stopping. Press Start to try again.',
 } as const;

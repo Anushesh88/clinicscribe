@@ -114,10 +114,14 @@ Also check by voice:
 - [ ] G6. **Unknown command, first time:** "Scribe, banana". Reply **"Sorry, I didn't get that. Try pause, resume, note, change or save."** (toast in the consultation, spoken in Review).
 - [ ] G7. **Unknown command, second in a row:** "Scribe, purple" right after G6. The command list appears on screen. Check that a valid command between two unknowns resets the count.
 - [ ] G8. **Sound-alike numbers:** "Hexidine mouthwash 15 ml" and "Hexidine mouthwash 50 ml" are both flagged ("Fifteen or fifty?"). Try one more pair from the contract list, for example "Hexidine mouthwash 30 ml" (expect "Thirteen or thirty?"). Doses without a sound-alike number (for example "625 mg") are **not** flagged.
-- [ ] G9. **Tooth confidence:** "36 mein deep caries" (number said directly) is **not** flagged. "Neeche left side ka six" (position words) **is** flagged.
+- [ ] G9. **Tooth confidence:** "36 mein deep caries" (number said directly) is **not** flagged. "Neeche left side ka six, deep caries" (position words with a finding to treat) **is** flagged.
 - [ ] G10. **Fuzzy drug name:** type "Augmentn 625" or "Azitral 500". The drug is flagged with a confirmation question.
 - [ ] G11. **Self-correction:** "Augmentin 500 mg… nahi, 625 mg", "Tooth 36… no, 37" and "sorry, …". The last value is kept and the old one is shown **struck through**.
 - [ ] G12. **Allergy alert:** with a penicillin allergy, each of amoxicillin, Augmentin, Amoxyclav, Mox and ampicillin raises a red banner. Order doesn't matter: drug first then allergy, or allergy first then drug. Removing the drug clears it.
+- [ ] G12a. **Allergy blocks saving:** with the alert showing, "Save" is refused. A bare "haan" gets "Please say keep, or remove." "Keep" saves and adds "Doctor kept despite alert: …" to the note; "remove" drops the drug.
+- [ ] G12b. **Don't is never do:** "36 mein RCT nahi karna hai" adds no root canal, "Augmentin mat lena" adds no drug, and "penicillin se allergy hai kya?" adds no allergy until the patient answers.
+- [ ] G12c. **Dose without a comma:** "Augmentin 625 din mein do baar paanch din" keeps 625 mg. "Augmentin din mein do baar" asks about the missing dose.
+- [ ] G12d. **Phone:** on Android Chrome, start a consult and speak. There is no "can't record now as Chrome is recording" message, and no line appears twice.
 - [ ] G13. **Save blocked while pending:** in Review with 2 items pending, "Save" makes the app say **"2 items still need your check."** and there is **no** `POST /api/visits` in DevTools > Network.
 - [ ] G14. **Server-side block:** `POST /api/visits` with a note that still has a `needsConfirm: true` item returns **400**.
 - [ ] G15. **LLM fallback** (needs J3 setup in section I): a bad key gives a small toast and `warning` in the response, extraction still works, and `engine` is `rules`.

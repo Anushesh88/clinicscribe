@@ -91,14 +91,27 @@ export function ReviewPanel({
                   />
                 ) : (
                   <div className="pending-actions">
-                    <button type="button" className="btn btn-primary" onClick={() => onConfirm(item)}>
-                      <CheckIcon size={18} />
-                      Confirm
-                    </button>
-                    <button type="button" className="btn btn-secondary" onClick={() => setEditing(k)}>
-                      <EditIcon size={18} />
-                      Edit
-                    </button>
+                    {item.kind === 'alert' ? (
+                      <>
+                        <button type="button" className="btn btn-primary" onClick={() => onEdit(item, {})}>
+                          Remove medicine
+                        </button>
+                        <button type="button" className="btn btn-secondary" onClick={() => onConfirm(item)}>
+                          Keep anyway
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button type="button" className="btn btn-primary" onClick={() => onConfirm(item)}>
+                          <CheckIcon size={18} />
+                          Confirm
+                        </button>
+                        <button type="button" className="btn btn-secondary" onClick={() => setEditing(k)}>
+                          <EditIcon size={18} />
+                          Edit
+                        </button>
+                      </>
+                    )}
                     {!isFocus && (
                       <button type="button" className="btn btn-ghost" onClick={() => onAsk(item)}>
                         Ask

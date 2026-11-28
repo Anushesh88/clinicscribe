@@ -15,6 +15,7 @@ Extract ONLY what the current line adds. Return one JSON object with exactly the
 Rules: FDI notation, quadrants 1 upper right, 2 upper left, 3 lower left, 4 lower right, teeth 1-8 (8 = wisdom tooth), so "lower left six" = 36.
 What the patient says never creates teeth, plan or prescriptions. "filling hai/already" = filled; "filling karni hai" = caries + plan Filling; RCT = rct_planned + plan Root canal treatment; extraction/nikalna = extraction_planned + plan Extraction; crown/cap = crown_planned + plan Crown; scaling has no tooth.
 "din mein do baar" = Twice daily, "ek baar" = Once daily, "teen baar" = Three times daily, "paanch din" = 5 days. If the speaker corrects themselves ("500 mg... nahi, 625 mg"), give only the final value.
+Never record something the speaker negates or only asks about ("RCT nahi karna", "Augmentin mat lena", "allergy hai kya?").
 Use empty arrays and null when nothing applies. Do not invent anything not said.`;
 
 export const COMMAND_SYSTEM = `You convert a dentist's spoken command (Hindi, English or Hinglish, Latin or Devanagari) into ONE canonical English command.

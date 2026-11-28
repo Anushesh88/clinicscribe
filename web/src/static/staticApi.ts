@@ -2,6 +2,7 @@
 // It runs the same rule-based extractor as the server and keeps records in this browser's
 // localStorage. Only bundled when VITE_STATIC=1; Docker and dev builds use the real server.
 import { extractSegment, runCommand } from '../../../server/src/extract/index.ts';
+import { finalizeNote } from '../../../server/src/extract/note.ts';
 import { pendingConfirmations } from '../../../shared/types.ts';
 import type {
   CommandRequest,
@@ -122,9 +123,11 @@ export const staticApi = {
   async saveVisit(body: SaveVisitRequest): Promise<Visit> {
     const d = load();
     if (!d.patients.some((p) => p.id === body.patientId)) throw new ApiError('Patient not found.', 404);
-    const n = pendingConfirmations(body.note).length; // same safety gate as POST /api/visits
+    const note = structuredClone(body.note);
+    finalizeNote(note, []);
+    const n = pendingConfirmations(note).length; // same safety gate as POST /api/visits
     if (n > 0) throw new ApiError(`${n} ${n === 1 ? 'item still needs' : 'items still need'} your check.`, 400);
-    const v: Visit = { ...structuredClone(body), id: crypto.randomUUID(), createdAt: new Date().toISOString(), status: 'saved' };
+    const v: Visit = { ...structuredClone(body), note, id: crypto.randomUUID(), createdAt: new Date().toISOString(), status: 'saved' };
     d.visits.push(v);
     persist();
     return v;
