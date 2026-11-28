@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClinicScribe pitch deck</title>
+<meta name="description" content="ClinicScribe: a voice-first scribe for Indian dental clinics. Pitch deck for the voice-first India hackathon, theme Healthcare access.">
+<!--
+  Source of truth for docs/pitch/ClinicScribe-deck.pdf. Rebuild with: bash docs/pitch/build-deck.sh
+  Rules: every key point is real text (no text in images); one <section> = one 1280x720 slide.
+  Before submitting, replace the two placeholders: [GitHub link] and [Demo video link].
+-->
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  :root {
+    --ink: #10233a;
+    --text: #22364b;
+    --muted: #5b6d80;
+    --line: #d9e2e8;
+    --bg: #ffffff;
+    --soft: #f3f7f8;
+    --teal: #0b7a71;
+    --teal-dark: #075e57;
+    --teal-soft: #e2f3f0;
+    --amber: #a85a06;
+    --amber-soft: #fdf2e1;
+    --red: #b42318;
+    --red-soft: #fdecea;
+    --blue: #2f64c8;
+    --blue-soft: #e8effc;
+    --grey: #8a97a5;
+    --orange: #e07a1f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #e9eef1; }
+  body {
+    font-family: "Segoe UI", "Nirmala UI", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", system-ui, -apple-system, Arial, sans-serif;
+    color: var(--text);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  section.slide {
+    position: relative;
+    width: 1280px;
+    height: 720px;
+    margin: 24px auto;
+    padding: 46px 64px 58px;
+    background: var(--bg);
+    overflow: hidden;
+    box-shadow: 0 2px 14px rgba(16, 35, 58, 0.12);
+    display: flex;
+    flex-direction: column;
+    break-after: page;
+    page-break-after: always;
+  }
+  section.slide:last-of-type { break-after: auto; page-break-after: auto; }
+  @media print {
+    html, body { background: #fff; }
+    section.slide { margin: 0; box-shadow: none; }
+  }
+
+  /* slide chrome */
+  .kicker {
+    font-size: 15px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--teal); margin: 0 0 6px;
+  }
+  h1, h2, h3 { color: var(--ink); margin: 0; }
+  h2 { font-size: 36px; line-height: 1.15; font-weight: 700; }
+  .lead { font-size: 19px; line-height: 1.4; color: var(--muted); margin: 8px 0 0; max-width: 1080px; }
+  .body { flex: 1; min-height: 0; margin-top: 22px; }
+  .foot {
+    position: absolute; left: 64px; right: 64px; bottom: 20px;
+    display: flex; justify-content: space-between; font-size: 13px; color: var(--muted);
+    border-top: 1px solid var(--line); padding-top: 8px;
+  }
+  .foot b { color: var(--teal-dark); }
+  .est { font-size: 13px; color: var(--muted); }
+  .tag {
+    display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    padding: 2px 8px; border-radius: 999px; vertical-align: middle;
+  }
+  .tag.est-tag { background: var(--soft); color: var(--muted); border: 1px solid var(--line); }
+  .tag.now { background: var(--teal-soft); color: var(--teal-dark); }
+  .tag.plan { background: var(--amber-soft); color: var(--amber); }
+  q { quotes: "\201C" "\201D"; }
+  .say { font-style: italic; color: var(--ink); }
+  .ok { color: var(--teal-dark); font-weight: 600; }
+
+  /* generic layout */
+  .cols { display: grid; gap: 28px; height: 100%; }
+  .cols-2 { grid-template-columns: 1fr 1fr; }
+  .card {
+    background: var(--soft); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px;
+  }
+  .card h3 { font-size: 20px; margin-bottom: 8px; }
+  .card p { margin: 0; font-size: 16px; line-height: 1.42; }
+  ul.points { margin: 0; padding: 0; list-style: none; }
+  ul.points li {
+    position: relative; padding-left: 22px; margin: 0 0 11px; font-size: 18px; line-height: 1.38;
+  }
+  ul.points li::before {
+    content: ""; position: absolute; left: 2px; top: 10px; width: 9px; height: 9px; border-radius: 50%;
+    background: var(--teal);
+  }
+  ul.points.problem li::before { background: var(--red); }
+  ul.points b { color: var(--ink); }
+
+  /* slide 1: title */
+  .title-slide { background: linear-gradient(135deg, #ffffff 0%, #ffffff 55%, #e2f3f0 100%); }
+  .title-slide .kicker { margin-top: 28px; }
+  .title-slide h1 { font-size: 84px; letter-spacing: -0.02em; line-height: 1; margin-top: 18px; }
+  .title-slide .tagline { font-size: 34px; color: var(--teal-dark); font-weight: 600; margin: 14px 0 0; }
+  .title-slide .pitch { font-size: 21px; line-height: 1.45; max-width: 900px; margin: 22px 0 0; color: var(--text); }
+  .chips { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
+  .chip {
+    font-size: 16px; font-weight: 600; color: var(--teal-dark); background: var(--teal-soft);
+    border: 1px solid #bfe3dd; border-radius: 999px; padding: 7px 16px;
+  }
+  .links {
+    margin-top: auto; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;
+  }
+  .links div { border-top: 3px solid var(--teal); padding-top: 10px; font-size: 16px; line-height: 1.4; }
+  .links b { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .placeholder { font-weight: 700; color: var(--red); }
+  code { white-space: nowrap; font-family: Consolas, "Cascadia Mono", "Courier New", monospace; font-size: 0.92em; background: #eef2f4; padding: 1px 6px; border-radius: 5px; color: var(--ink); }
+
+  /* slide 2: problem / solution */
+  .ps-head { font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 12px; }
+  .ps-head.p { color: var(--red); }
+  .ps-head.s { color: var(--teal); }
+  .example {
+    margin-top: 14px; display: grid; grid-template-columns: 1fr 40px 1fr; align-items: center;
+    background: var(--ink); color: #fff; border-radius: 14px; padding: 14px 22px;
+  }
+  .example .lbl { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #9fd8cf; font-weight: 700; }
+  .example .txt { font-size: 17px; line-height: 1.38; margin-top: 3px; }
+  .example .arrow { text-align: center; font-size: 26px; color: #9fd8cf; }
+
+  /* slide 3: users */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .stat { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; background: #fff; }
+  .stat .num { font-size: 40px; font-weight: 800; color: var(--teal-dark); line-height: 1.05; }
+  .stat .what { font-size: 16px; line-height: 1.38; margin-top: 8px; }
+  .stat.target { background: var(--teal-dark); border-color: var(--teal-dark); }
+  .stat.target .num, .stat.target .what { color: #fff; }
+  .stat.target .tag { background: rgba(255,255,255,0.18); color: #fff; border: 0; }
+  .personas { display: grid; grid-template-columns: 1.1fr 1fr 0.9fr; gap: 16px; margin-top: 18px; }
+  .persona h3 { font-size: 19px; display: flex; align-items: center; gap: 8px; }
+  .persona p { font-size: 15.5px; }
+
+  /* slide 4: flow */
+  .flow { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, auto); grid-auto-flow: column; gap: 20px 34px; }
+  .step { display: grid; grid-template-columns: 38px 1fr; gap: 12px; align-items: start; }
+  .step .n {
+    width: 38px; height: 38px; border-radius: 50%; background: var(--teal); color: #fff;
+    font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center;
+  }
+  .step h3 { font-size: 20px; margin: 2px 0 4px; }
+  .step p { margin: 0; font-size: 16.5px; line-height: 1.42; }
+  .under {
+    background: var(--soft); border: 1px dashed #b9c7d1; border-radius: 12px; padding: 11px 14px;
+    font-size: 16px; line-height: 1.45;
+  }
+  .under b { color: var(--ink); }
+
+  /* slide 5: example */
+  .ex { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+  .transcript { border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; background: #fff; }
+  .transcript h3, .record h3 { font-size: 15px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
+  .tl { display: grid; grid-template-columns: 28px 74px 1fr; font-size: 15px; line-height: 1.34; padding: 4.5px 0; border-bottom: 1px solid #edf1f4; }
+  .tl:last-child { border-bottom: 0; }
+  .tl .i { color: var(--muted); }
+  .tl .who { font-weight: 700; color: var(--muted); font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.03em; padding-top: 1px; }
+  .tl .who.doc { color: var(--teal-dark); }
+  .tl.cmd .tx { font-weight: 600; color: var(--ink); }
+  .record { border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; background: var(--soft); }
+  .rf { font-size: 15.5px; line-height: 1.4; margin: 0 0 8px; }
+  .rf b { color: var(--ink); }
+  .chk { background: var(--amber-soft); color: var(--amber); font-weight: 700; border-radius: 6px; padding: 0 6px; font-size: 13px; }
+  .alert { background: var(--red-soft); color: var(--red); border-radius: 8px; padding: 6px 10px; font-size: 15px; font-weight: 600; margin: 0 0 6px; }
+  .chart { margin: 4px 0 8px; }
+  .chart .row { display: flex; gap: 2px; }
+  .chart .row + .row { margin-top: 3px; }
+  .chart .gap { width: 8px; }
+  .t {
+    width: 27px; height: 24px; border: 1px solid #b6c3cd; border-radius: 5px; background: #fff;
+    font-size: 11px; font-weight: 600; color: var(--muted); display: flex; align-items: center; justify-content: center;
+  }
+  .t.rct { background: var(--orange); border-color: var(--orange); color: #fff; }
+  .t.fill { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .t.miss { background: #c9d1d9; border-color: var(--grey); color: #4a5662; }
+  .legend { font-size: 12.5px; color: var(--muted); }
+  .legend span { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin: 0 4px 0 10px; vertical-align: -1px; }
+  .legend span:first-child { margin-left: 0; }
+
+  /* slide 6: robustness */
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 14px; height: 100%; }
+  .grid3 .card { padding: 15px 18px; }
+  .grid3 .card h3 { font-size: 20px; margin-bottom: 8px; color: var(--teal-dark); }
+  .grid3 .card p { font-size: 16.2px; line-height: 1.45; }
+  .dev { font-family: "Nirmala UI", "Noto Sans Devanagari", "Segoe UI", sans-serif; }
+
+  /* tables (slides 7, 8) */
+  table { width: 100%; border-collapse: separate; border-spacing: 0; }
+  th {
+    text-align: left; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+    padding: 0 12px 8px; border-bottom: 2px solid var(--ink);
+  }
+  td { vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 15.2px; line-height: 1.38; }
+  td:first-child { font-weight: 700; color: var(--ink); }
+  tr.fallback td { background: var(--teal-soft); }
+  .deps td:nth-child(3) { white-space: nowrap; }
+  .bottomline {
+    margin-top: 12px; background: var(--ink); color: #fff; border-radius: 12px; padding: 11px 18px; font-size: 17px; line-height: 1.4;
+  }
+  .bottomline b { color: #9fd8cf; }
+  .bottomline code { background: rgba(255,255,255,0.12); color: #fff; }
+
+  /* slide 8: impact */
+  .impact { display: grid; grid-template-columns: 1.65fr 1fr; gap: 24px; }
+  .pilot { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .pilot div { background: var(--teal-soft); color: var(--teal-dark); border-radius: 10px; padding: 7px 12px; font-size: 15px; font-weight: 600; }
+  .means .card { margin-bottom: 12px; padding: 14px 16px; }
+  .means .card h3 { font-size: 17px; }
+  .means .card p { font-size: 15px; }
+  .big { font-size: 30px; font-weight: 800; color: var(--teal-dark); line-height: 1.1; display: block; margin-bottom: 4px; }
+
+  /* slide 9: risks */
+  .risk { display: grid; grid-template-columns: 320px 1fr; gap: 0; border-bottom: 1px solid var(--line); }
+  .risk:first-child { border-top: 2px solid var(--ink); }
+  .risk .r { padding: 14px 18px 14px 0; font-size: 18px; font-weight: 700; color: var(--ink); line-height: 1.3; }
+  .risk .r small { display: block; font-weight: 400; color: var(--muted); font-size: 14.5px; margin-top: 3px; }
+  .risk .m { padding: 14px 0 14px 18px; font-size: 16.8px; line-height: 1.45; border-left: 3px solid var(--teal-soft); }
+
+  /* slide 10: launch */
+  .phases { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .phase { border-top: 5px solid var(--teal); background: var(--soft); border-radius: 0 0 12px 12px; padding: 16px 17px; }
+  .phase:nth-child(2) { border-top-color: #2f8f84; }
+  .phase:nth-child(3) { border-top-color: #56a59b; }
+  .phase:nth-child(4) { border-top-color: #86bfb6; }
+  .phase .when { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .phase h3 { font-size: 20.5px; margin: 4px 0 9px; }
+  .phase ul { margin: 0; padding-left: 17px; }
+  .phase li { font-size: 16px; line-height: 1.42; margin-bottom: 7px; }
+  .trust { margin-top: 14px; display: grid; grid-template-columns: 170px repeat(4, 1fr); gap: 10px; align-items: stretch; }
+  .trust .h { font-size: 17px; font-weight: 700; color: var(--ink); display: flex; align-items: center; }
+  .trust div b { color: var(--ink); }
+  .trust div:not(.h) { border: 1px solid var(--line); border-radius: 10px; padding: 10px 13px; font-size: 15.5px; line-height: 1.38; background: #fff; }
+
+  /* slide 11: ask */
+  .ask3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
+  .ask3 .card h3 { font-size: 21px; margin-bottom: 12px; }
+  .ask3 .card ul { margin: 0; padding-left: 18px; }
+  .ask3 .card li { font-size: 16.8px; line-height: 1.42; margin-bottom: 9px; }
+  .ask3 .card.ask { background: var(--teal-dark); border-color: var(--teal-dark); color: #fff; }
+  .ask3 .card.ask h3 { color: #fff; }
+  .final-links { margin-top: 24px; display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 16px; }
+  .final-links div { border-top: 3px solid var(--teal); padding-top: 10px; font-size: 17px; line-height: 1.4; }
+  .final-links b { display: block; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- ============ 1. TITLE ============ -->
+<section class="slide title-slide" id="s1">
+  <p class="kicker">Voice-first India hackathon &middot; Theme: Healthcare access</p>
+  <h1>ClinicScribe</h1>
+  <p class="tagline">Speak the consultation. Get the record.</p>
+  <p class="pitch">A voice-first scribe for India's small dental clinics. Doctor and patient talk the way they always do, in Hindi, English or Hinglish. ClinicScribe fills the tooth chart and the clinical note live, and the doctor checks every risky value by voice before it is saved.</p>
+  <div class="chips">
+    <span class="chip">Hands-free: works while gloved</span>
+    <span class="chip">Hindi + English + Hinglish, Devanagari or Latin</span>
+    <span class="chip">Runs with no API keys</span>
+    <span class="chip">Doctor confirms tooth numbers and doses</span>
+  </div>
+  <div class="links">
+    <div><b>Code (public GitHub)</b><span class="placeholder">[GitHub link]</span></div>
+    <div><b>Demo video (3 min)</b><span class="placeholder">[Demo video link]</span></div>
+    <div><b>Run it</b><code>docker compose up</code> &mdash; no keys, no sign-up</div>
+  </div>
+  <div class="foot"><span><b>ClinicScribe</b> &middot; voice-first scribe for Indian clinics</span><span>1 / 11</span></div>
+</section>
+
+<!-- ============ 2. PROBLEM AND SOLUTION ============ -->
+<section class="slide" id="s2">
+  <p class="kicker">Required section 1</p>
+  <h2>Problem and solution</h2>
+  <p class="lead">Doctors in small clinics lose hours to notes, and still end up with poor records. The consultation is already spoken, so voice can capture it with zero extra work.</p>
+  <div class="body">
+    <div class="cols cols-2" style="height:auto">
+      <div>
+        <p class="ps-head p">The problem</p>
+        <ul class="points problem">
+          <li><b>Dozens of patients a day, usually no assistant.</b> Dentists and psychiatrists in small private clinics see roughly 15&ndash;60 patients daily (estimate).</li>
+          <li><b>Notes on paper, or typed after hours.</b> Records end up incomplete, illegible, or lost.</li>
+          <li><b>Typing breaks the consultation.</b> A dentist with gloved hands can't type. A psychiatrist looking at a keyboard loses eye contact.</li>
+          <li><b>Mixed languages.</b> Hindi, English, Hinglish and regional languages, often in the same sentence.</li>
+        </ul>
+      </div>
+      <div>
+        <p class="ps-head s">Our solution: ClinicScribe</p>
+        <ul class="points">
+          <li><b>Listens to the normal conversation</b> in the browser. No typing, no new habit.</li>
+          <li><b>Fills a structured record live:</b> FDI tooth chart, chief complaint, plan, prescriptions, allergies, follow-up.</li>
+          <li><b>Hands-free control</b> with the wake word &ldquo;Scribe&rdquo;, for example &ldquo;Scribe, mark 46 missing&rdquo;.</li>
+          <li><b>Safe by design:</b> guessed tooth numbers and sound-alike doses must be confirmed by voice before saving; allergy clashes raise a red alert.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="example">
+      <div><div class="lbl">Dentist says (Hinglish)</div><div class="txt">&ldquo;Neeche left side ka six, deep caries hai, RCT karna padega.&rdquo;</div></div>
+      <div class="arrow">&rarr;</div>
+      <div><div class="lbl">ClinicScribe records</div><div class="txt">Tooth 36: deep caries, root canal planned. Asks in review: &ldquo;You said lower left six. Tooth 36?&rdquo;</div></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>ClinicScribe</b> &middot; Problem and solution</span><span>2 / 11</span></div>
+</section>
+
+<!-- ============ 3. WHO IT IS FOR AND HOW MANY ============ -->
+<section class="slide" id="s3">
+  <p class="kicker">Required section 2</p>
+  <h2>Who it is for and how many</h2>
+  <p class="lead">First user: the dentist running a small private clinic, usually alone. Next: the psychiatrist. Both talk all day and write too little down.</p>
+  <div class="body">
+    <div class="stats">
+      <div class="stat"><div class="num">3 lakh+</div><div class="what">registered dentists in India (over 300,000), mostly in small private clinics. <span class="tag est-tag">Estimate</span></div></div>
+      <div class="stat"><div class="num">~10,000</div><div class="what">psychiatrists for 140 crore (1.4 billion) people, so every minute of their time matters. <span class="tag est-tag">Estimate</span></div></div>
+      <div class="stat"><div class="num">15&ndash;60</div><div class="what">patients per doctor per day, each needing a note. <span class="tag est-tag">Estimate</span></div></div>
+      <div class="stat target"><div class="num">5,000</div><div class="what">clinics: our 2-year target. That is about 1 lakh (100,000) consultations a day recorded properly. <span class="tag">Target</span></div></div>
+    </div>
+    <div class="personas">
+      <div class="card persona">
+        <h3>Dentist <span class="tag now">In the prototype</span></h3>
+        <p>Works chair-side with gloved hands, talks to the patient in Hinglish, needs a tooth chart, a treatment plan and prescriptions. The prototype covers this today: FDI tooth chart, dental plan, prescriptions, allergies, follow-up.</p>
+      </div>
+      <div class="card persona">
+        <h3>Psychiatrist <span class="tag plan">Next template</span></h3>
+        <p>Long conversations where eye contact matters and notes are sensitive. Same voice pipeline, consent step and review; a psychiatry note template replaces the tooth chart.</p>
+      </div>
+      <div class="card persona">
+        <h3>Later</h3>
+        <p>Physiotherapy, dermatology and general practice templates: the same small-clinic, no-assistant problem.</p>
+      </div>
+    </div>
+    <p class="est" style="margin-top:12px">Market figures are team estimates from public sources, rounded; we will refine them during the pilot. The 5,000-clinic figure is a goal, not a forecast.</p>
+  </div>
+  <div class="foot"><span><b>ClinicScribe</b> &middot; Who it is for and how many</span><span>3 / 11</span></div>
+</section>
+
+<!-- ============ 4. HOW THE VOICE FLOW WORKS ============ -->
+<section class="slide" id="s4">
+  <p class="kicker">Product</p>
+  <h2>How the voice flow works</h2>
+  <p class="lead">One consultation from start to finish without touching the keyboard.</p>
+  <div class="body">
+    <div class="flow">
+      <div class="step"><div class="n">1</div><div><h3>Open the patient</h3><p>Doctor: <span class="say">&ldquo;Naya patient Ramesh Kumar 42 saal&rdquo;</span> or <span class="say">&ldquo;Open Ramesh&rdquo;</span>. App replies: &ldquo;Ramesh Kumar, 42. Ready.&rdquo; If two patients match, it asks &ldquo;42 or 67?&rdquo;</p></div></div>
+      <div class="step"><div class="n">2</div><div><h3>Take consent</h3><p>App: &ldquo;Please take the patient's consent to record.&rdquo; The consent line is shown in Hindi, English and Tamil. &ldquo;Haan / yes / theek hai&rdquo; logs the consent time. &ldquo;Nahi&rdquo; switches to dictation mode.</p></div></div>
+      <div class="step"><div class="n">3</div><div><h3>Just talk</h3><p>The app stays silent. Each finished sentence becomes structured fields; the tooth chart and note fill live, and changed items pulse with a small toast.</p></div></div>
+      <div class="step"><div class="n">4</div><div><h3>Command with &ldquo;Scribe&rdquo;</h3><p><span class="say">&ldquo;Scribe, mark 46 missing&rdquo;</span>, <span class="say">&ldquo;Scribe, remove Augmentin&rdquo;</span>, <span class="say">&ldquo;Scribe, note: allergic to penicillin&rdquo;</span>, plus pause, resume, help. Feedback is a chime and a toast, never speech.</p></div></div>
+      <div class="step"><div class="n">5</div><div><h3>End the consultation</h3><p><span class="say">&ldquo;Scribe, end consultation&rdquo;</span>. App: &ldquo;Done. 2 items need your check.&rdquo; and opens Review.</p></div></div>
+      <div class="step"><div class="n">6</div><div><h3>Review by voice</h3><p>The app reads each flagged item: &ldquo;You said lower left six. Tooth 36?&rdquo; &rarr; <span class="say">&ldquo;Haan&rdquo;</span>. &ldquo;Hexidine 15 ml. Fifteen or fifty?&rdquo; &rarr; <span class="say">&ldquo;Fifteen&rdquo;</span>. Free edits too: &ldquo;Change 36 to 37&rdquo;, &ldquo;Read the plan&rdquo;.</p></div></div>
+      <div class="step"><div class="n">7</div><div><h3>Save</h3><p><span class="say">&ldquo;Scribe, save&rdquo;</span>. App: &ldquo;Saved to Ramesh Kumar's record.&rdquo; and shows the history. Save is refused while anything is still unconfirmed.</p></div></div>
+      <div class="under"><b>Under the hood:</b> browser speech-to-text (Web Speech API: hi-IN, en-IN, ta-IN) &rarr; our server's rule-based Hinglish extractor, or an optional LLM &rarr; updated note and tooth chart &rarr; saved in SQLite. A &ldquo;Type what was said&rdquo; box feeds the same pipeline.</div>
+    </div>
+  </div>
+  <div class="foot"><span><b>ClinicScribe</b> &middot; How the voice flow works</span><span>4 / 11</span></div>
+</section>
+
+<!-- ============ 5. WORKED EXAMPLE ============ -->
+<section class="slide" id="s5">
+  <p class="kicker">Product</p>
+  <h2>One Hinglish consultation in, one structured record out</h2>
+  <p class="lead">The demo script built into the app's demo mode. Patient lines are labelled; everything else is the dentist.</p>
+  <div class="body">
+    <div class="ex">
+      <div class="transcript">
+        <h3>What was said</h3>
+        <div class="tl"><span class="i">1</span><span class="who">Patient</span><span class="tx">Doctor sahab, neeche left side mein teen din se bahut dard ho raha hai, thanda pani lagta hai.</span></div>
+        <div class="tl"><span class="i">2</span><span class="who doc">Doctor</span><span class="tx">Accha, muh kholiye. Neeche left side ka six, deep caries hai, RCT karna padega.</span></div>
+        <div class="tl"><span class="i">3</span><span class="who doc">Doctor</span><span class="tx">Upar right seven mein filling already hai, woh theek hai.</span></div>
+        <div class="tl cmd"><span class="i">4</span><span class="who doc">Doctor</span><span class="tx">Scribe, mark 46 missing.</span></div>
+        <div class="tl"><span class="i">5</span><span class="who doc">Doctor</span><span class="tx">Augmentin 625, din mein do baar, paanch din.</span></div>
+        <div class="tl"><span class="i">6</span><span class="who">Patient</span><span class="tx">Doctor, mujhe penicillin se allergy hai.</span></div>
+        <div class="tl cmd"><span class="i">7</span><span class="who doc">Doctor</span><span class="tx">Scribe, remove Augmentin.</span></div>
+        <div class="tl"><span class="i">8</span><span class="who doc">Doctor</span><span class="tx">Azithral 500 mg, din mein ek baar, teen din.</span></div>
+        <div class="tl"><span class="i">9</span><span class="who doc">Doctor</span><span class="tx">Hexidine mouthwash 15 ml, din mein do baar.</span></div>
+        <div class="tl"><span class="i">10</span><span class="who doc">Doctor</span><span class="tx">Do hafte baad follow up.</span></div>
+        <div class="tl cmd"><span class="i">11</span><span class="who doc">Doctor</span><span class="tx">Scribe, end consultation. &rarr; &ldquo;Done. 2 items need your check.&rdquo;</span></div>
+      </div>
+      <div class="record">
+        <h3>What ClinicScribe recorded</h3>
+        <p class="rf"><b>Chief complaint:</b> pain in lower left region for 3 days; sensitivity to cold.</p>
+        <div class="chart" aria-label="FDI tooth chart: 36 root canal planned, 17 filled, 46 missing">
+          <div class="row"><span class="t">18</span><span class="t fill">17</span><span class="t">16</span><span class="t">15</span><span class="t">14</span><span class="t">13</span><span class="t">12</span><span class="t">11</span><span class="gap"></span><span class="t">21</span><span class="t">22</span><span class="t">23</span><span class="t">24</span><span class="t">25</span><span class="t">26</span><span class="t">27</span><span class="t">28</span></div>
+          <div class="row"><span class="t">48</span><span class="t">47</span><span class="t miss">46&#x2715;</span><span class="t">45</span><span class="t">44</span><span class="t">43</span><span class="t">42</span><span class="t">41</span><span class="gap"></span><span class="t">31</span><span class="t">32</span><span class="t">33</span><span class="t">34</span><span class="t">35</span><span class="t rct">36?</span><span class="t">37</span><span class="t">38</span></div>
+        </div>
+        <p class="legend"><span style="background:var(--orange)"></span>36 root canal planned (needs check) <span style="background:var(--blue)"></span>17 filled <span style="background:#c9d1d9;border:1px solid var(--grey)"></span>46 missing</p>
+        <p class="rf"><b>Tooth 36:</b> deep caries, root canal planned <span class="chk">CHECK: &ldquo;You said lower left six. Tooth 36?&rdquo;</span></p>
+        <p class="rf"><b>Plan:</b> root canal treatment on 36.</p>
+        <p class="rf"><b>Prescriptions:</b> Azithral 500 mg, once daily, 3 days. Hexidine mouthwash 15 ml, twice daily <span class="chk">CHECK: &ldquo;Fifteen or fifty?&rdquo;</span></p>
+        <p class="rf"><b>Allergies:</b> Penicillin. <b>Next visit:</b> follow-up in 2 weeks (with date).</p>
+        <p class="alert">Alert after line 6: &ldquo;Penicillin allergy: Augmentin prescribed&rdquo;. Cleared by line 7.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span><b>ClinicScribe</b> &middot; Worked example</span><span>5 / 11</span></div>
+</section>
+
+<!-- ============ 6. NOISE, ACCENTS, MIXED LANGUAGES, NUMBERS ============ -->
+<section class="slide" id="s6">
+  <p class="kicker">Built for real clinics</p>
+  <h2>Noise, accents, mixed languages and misheard numbers</h2>
+  <p class="lead">Speech recognition will make mistakes in a busy clinic. ClinicScribe is designed so those mistakes are caught, not silently saved.</p>
+  <div class="body">
+    <div class="grid3">
+      <div class="card"><h3>Mixed languages and scripts</h3><p>Chrome's Hindi recogniser returns Devanagari, Latin or digits, and often writes English words in Devanagari. Our extractor reads all of them: &ldquo;Neeche left side ka six&rdquo; and <span class="dev">&ldquo;नीचे लेफ्ट साइड का सिक्स&rdquo;</span> both give tooth 36. Number words work in both scripts.</p></div>
+      <div class="card"><h3>Noisy rooms</h3><p>If recognition confidence is below 0.45, or the mic hears sound but no words for 5 seconds, the mic turns amber: &ldquo;Can't hear clearly. Move the mic closer.&rdquo; That line is kept in the transcript as [unclear] and never written into the note.</p></div>
+      <div class="card"><h3>Misheard numbers</h3><p>Doses with sound-alike numbers (13/30, 14/40, 15/50 up to 19/90) are flagged: &ldquo;Hexidine 15 ml. Fifteen or fifty?&rdquo;. Tooth numbers worked out from words like &ldquo;lower left six&rdquo; are flagged; a number said directly, like &ldquo;36&rdquo;, is trusted.</p></div>
+      <div class="card"><h3>Self-corrections</h3><p>&ldquo;500 mg&hellip; nahi, 625 mg&rdquo; keeps 625 and shows 500 struck through, so the change is visible. &ldquo;No, 37&rdquo; and &ldquo;sorry, &hellip;&rdquo; work the same way.</p></div>
+      <div class="card"><h3>Accents and drug names</h3><p>Indian English and Hindi come from the browser's own hi-IN and en-IN models; Tamil (ta-IN) gives a Tamil transcript. Drug names that only match loosely are flagged for confirmation. The wake word also accepts common mis-hearings such as <span class="dev">&ldquo;स्क्राइब&rdquo;</span>.</p></div>
+      <div class="card"><h3>Nothing risky is saved silently</h3><p>Save is blocked until every flagged value is confirmed. Allergy clashes (penicillin with Augmentin, amoxicillin or ampicillin) show a red alert. No mic or no Chrome? &ldquo;Type what was said&rdquo; runs the exact same pipeline.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>ClinicScribe</b> &middot; Noise, accents, mixed languages, misheard numbers</span><span>6 / 11</span></div>
+</section>
+
+<!-- ============ 7. WHAT IT DEPENDS ON ============ -->
+<section class="slide" id="s7">
+  <p class="kicker">Required section 3</p>
+  <h2 style="font-size:31px">What it depends on, and what happens if it gets costly or stops working</h2>
+  <div class="body" style="margin-top:16px">
+    <table class="deps">
+      <thead><tr><th style="width:17%">Need</th><th style="width:33%">What we use today</th><th style="width:12%">Cost to us today</th><th>If it gets costly or stops working</th></tr></thead>
+      <tbody>
+        <tr><td>Live speech-to-text (voice tool)</td><td>The browser's Web Speech API in Chrome or Edge (hi-IN, en-IN, ta-IN). Audio is sent to the browser vendor's speech service, so it needs internet.</td><td>Free</td><td>Typing and demo mode already work without it. Next step: switch to an Indian-language speech provider (for example Sarvam AI) or a self-hosted open model (Whisper or IndicConformer-class). <span class="tag plan">Planned</span></td></tr>
+        <tr><td>Spoken replies</td><td>The browser's built-in speech synthesis, used only for short replies such as &ldquo;Ready.&rdquo; and review questions.</td><td>Free</td><td>Every reply is also shown on screen, so the flow still works silently.</td></tr>
+        <tr class="fallback"><td>Understanding the speech (default)</td><td>Our own rule-based Hinglish extractor on the server. No AI model, no key, no outside service.</td><td>Free</td><td>Nothing to replace. This is the fallback, and it is what runs out of the box. <span class="tag now">Works today</span></td></tr>
+        <tr><td>Better extraction (optional AI model)</td><td>Any LLM through OpenAI, Gemini or any OpenAI-compatible API, used only when a key is set. One short speech segment per call.</td><td>Small per call (estimate)</td><td>Automatic fallback to the rules on any error or after 8 seconds. Move to a cheaper or self-hosted model by changing <code>LLM_BASE_URL</code> and <code>LLM_MODEL</code>; no code change.</td></tr>
+        <tr><td>App and data</td><td>Node.js, Express, React, SQLite (built into Node), Docker. All open source.</td><td>Free</td><td>Runs on a clinic laptop or a small server. No vendor lock-in.</td></tr>
+      </tbody>
+    </table>
+    <div class="bottomline"><b>Bottom line:</b> no paid service is needed for the core flow. <code>docker compose up</code> with no keys gives a working scribe. The one outside dependency we plan to replace before scale is browser speech-to-text, for cost, privacy and offline use.</div>
+  </div>
+  <div class="foot"><span><b>ClinicScribe</b> &middot; Dependencies and fallbacks</span><span>7 / 11</span></div>
+</section>
+
+<!-- ============ 8. IMPACT AND MEASUREMENT ============ -->
+<section class="slide" id="s8">
+  <p class="kicker">Impact</p>
+  <h2>Impact and how we'll measure it</h2>
+  <div class="body" style="margin-top:16px">
+    <div class="impact">
+      <div>
+        <div class="pilot"><div>3-month pilot</div><div>30 clinics: 20 dental, 10 psychiatry</div><div>One city</div><div>Week 0: measure baseline for one week</div></div>
+        <table>
+          <thead><tr><th style="width:24%">Metric</th><th style="width:38%">Target</th><th>How we measure</th></tr></thead>
+          <tbody>
+            <tr><td>Documentation time per patient</td><td>From about 5 min (expected; the baseline week will measure it) to under 1 min</td><td>Timed in the baseline week; in the pilot, time spent in Review before Save</td></tr>
+            <tr><td>Adoption</td><td>At least 80% of consultations recorded with ClinicScribe after month 1</td><td>Saved visits compared with the clinic's patient register</td></tr>
+            <tr><td>Retention</td><td>70% of doctors still using it at 3 months, without prompting</td><td>Doctors who save notes in the final weeks</td></tr>
+            <tr><td>Accuracy</td><td>Doctors edit fewer than 10% of AI-filled fields</td><td>Edits and rejections logged in Review</td></tr>
+            <tr><td>Safety</td><td>Zero unconfirmed tooth numbers or doses ever saved</td><td>Enforced by the app (save is blocked), checked in weekly audits</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="means">
+        <div class="card"><span class="big">~1 hour a day</span><h3>given back to each doctor</h3><p>If the targets hold, about 4 minutes saved per patient: roughly an hour a day at 15 patients, more in busier clinics. (Estimate, to be measured.)</p></div>
+        <div class="card"><span class="big">1 lakh / day</span><h3>consultations recorded properly</h3><p>At 5,000 clinics: complete, legible, searchable records instead of lost paper. (Target.)</p></div>
+        <div class="card"><h3>Why it matters for access</h3><p>Time saved goes back to patients: more of them seen, or longer conversations, in their own language, with a record that can follow them.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span><b>ClinicScribe</b> &middot; Impact and measurement</span><span>8 / 11</span></div>
+</section>
+
+<!-- ============ 9. RISKS ============ -->
+<section class="slide" id="s9">
+  <p class="kicker">Risks</p>
+  <h2>Risks and limits, and how we handle them</h2>
+  <div class="body" style="margin-top:18px">
+    <div class="risk"><div class="r">Accuracy in noisy rooms and code-mixed speech<small>Main risk</small></div><div class="m">Unclear audio is detected and kept out of the note. High-stakes values must be confirmed. Typed input is always there as a backup. In the pilot, weekly audits compare a consented sample of saved notes with audio recordings (the prototype itself stores no audio).</div></div>
+    <div class="risk"><div class="r">Automation bias<small>Doctors approving without reading</small></div><div class="m">Tooth numbers from position words, sound-alike doses and loosely matched drug names must be confirmed by voice, and the app reads each one aloud. We track review time per note and audit saved notes weekly during the pilot.</div></div>
+    <div class="risk"><div class="r">Patients who refuse recording<small>Second limit</small></div><div class="m">Dictation mode: the doctor dictates the note after the patient leaves, so the patient is never recorded. Still hands-free, but less time saved.</div></div>
+    <div class="risk"><div class="r">Privacy of health data</div><div class="m">Consent logged before recording, doctor approves every note, no raw audio stored in the prototype, designed to align with India's DPDP Act. Honest gap: browser speech-to-text sends audio to the browser vendor, which is why we plan Indian-hosted or self-hosted speech-to-text before scale.</div></div>
+    <div class="risk"><div class="r">Needs Chrome or Edge and internet for live voice</div><div class="m">Typing and demo mode work in any browser. Self-hosted speech-to-text later removes both limits.</div></div>
+  </div>
+  <div class="foot"><span><b>ClinicScribe</b> &middot; Risks</span><span>9 / 11</span></div>
+</section>
+
+<!-- ============ 10. LAUNCH PLAN ============ -->
+<section class="slide" id="s10">
+  <p class="kicker">Required section 4</p>
+  <h2>Launch plan</h2>
+  <p class="lead">Start in one city, prove the time saving with measured data, then charge a simple monthly fee and add specialties.</p>
+  <div class="body">
+    <div class="phases">
+      <div class="phase"><div class="when">Phase 1 &middot; 3 months &middot; free</div><h3>Pilot in one city</h3><ul><li>30 clinics: 20 dental, 10 psychiatry.</li><li>Psychiatry template built before the pilot starts.</li><li>One baseline week, then weekly audits.</li><li>Free for the full 3 months.</li></ul></div>
+      <div class="phase"><div class="when">Phase 2 &middot; after the pilot</div><h3>Paid launch in that city</h3><ul><li>Simple monthly subscription per clinic.</li><li>Same three channels as the pilot (below), with pilot doctors as references.</li><li>Grow clinic by clinic within the city first.</li></ul></div>
+      <div class="phase"><div class="when">Phase 3 &middot; within 2 years</div><h3>More specialties and cities</h3><ul><li>Psychiatry beyond the pilot.</li><li>Then physiotherapy, dermatology and general practice templates.</li><li>Goal: 5,000 clinics, about 1 lakh consultations a day.</li></ul></div>
+      <div class="phase"><div class="when">Phase 4 &middot; later</div><h3>Connect to national records</h3><ul><li>Integrate with ABDM (Ayushman Bharat Digital Mission), so a saved note can join the patient's digital health record.</li></ul></div>
+    </div>
+    <div class="trust">
+      <div class="h">How we reach dentists</div>
+      <div><b>Dental college alumni networks:</b> recent graduates opening or joining small clinics.</div>
+      <div><b>Local dental association branch meetings:</b> live demos to many clinic owners at once.</div>
+      <div><b>Dental supply distributors:</b> already visit every clinic in the city regularly.</div>
+      <div><b>Pricing:</b> free for the 3-month pilot, then one simple monthly subscription per clinic.</div>
+    </div>
+    <div class="trust">
+      <div class="h">Trust from day one</div>
+      <div>Patient consent is logged before recording starts.</div>
+      <div>The doctor approves every note before it is saved.</div>
+      <div>No raw audio is stored in the prototype.</div>
+      <div>Designed to align with India's DPDP Act.</div>
+    </div>
+  </div>
+  <div class="foot"><span><b>ClinicScribe</b> &middot; Launch plan</span><span>10 / 11</span></div>
+</section>
+
+<!-- ============ 11. ASK / NEXT STEPS ============ -->
+<section class="slide" id="s11">
+  <p class="kicker">Next steps</p>
+  <h2>Where we are, and what we need</h2>
+  <div class="body" style="margin-top:20px">
+    <div class="ask3">
+      <div class="card">
+        <h3>Built: the prototype</h3>
+        <ul>
+          <li>Full voice flow for dental: patient by voice, consent, live tooth chart and note, &ldquo;Scribe&rdquo; commands, review by voice, save, history.</li>
+          <li>Hindi, English and Hinglish in Devanagari or Latin script; Tamil transcript.</li>
+          <li>Works with no keys: rule-based extractor, demo mode, typed input. Optional LLM.</li>
+          <li>Starts with one command: <code>docker compose up</code>.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Next 90 days</h3>
+        <ul>
+          <li>Psychiatry note template.</li>
+          <li>Recruit 30 pilot clinics in one city.</li>
+          <li>Test Indian-language and self-hosted speech-to-text in real, noisy clinics.</li>
+          <li>Review-time tracking and audit tools for the pilot.</li>
+        </ul>
+      </div>
+      <div class="card ask">
+        <h3>Our ask</h3>
+        <ul>
+          <li>Introductions to dental colleges and dental association branches.</li>
+          <li>Clinics willing to join the free pilot.</li>
+          <li>Clinical and legal advisors for medical records and the DPDP Act.</li>
+          <li>Credits for speech-to-text and AI model testing.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="final-links">
+      <div><b>Code (public GitHub)</b><span class="placeholder">[GitHub link]</span></div>
+      <div><b>Demo video (3 min)</b><span class="placeholder">[Demo video link]</span></div>
+      <div><b>Try it</b>Clone, run <code>docker compose up</code>, open the app in Chrome or Edge. No keys needed.</div>
+    </div>
+  </div>
+  <div class="foot"><span><b>ClinicScribe</b> &middot; Speak the consultation. Get the record.</span><span>11 / 11</span></div>
+</section>
+
+</body>
+</html>

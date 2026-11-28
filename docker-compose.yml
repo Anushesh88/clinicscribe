@@ -1,0 +1,25 @@
+# One command: `docker compose up --build`, then open http://localhost:3000
+# No env vars or keys are required. Every AI key below is optional and defaults to empty,
+# in which case ClinicScribe uses its built-in rule-based extractor.
+# To enable AI extraction, put the keys in a `.env` file next to this file (see .env.example);
+# Compose reads it automatically for the ${...} values below.
+services:
+  clinicscribe:
+    build: .
+    image: clinicscribe:local
+    ports:
+      - "3000:3000"
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+    volumes:
+      - clinicscribe-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  clinicscribe-data:
