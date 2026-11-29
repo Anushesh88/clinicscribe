@@ -61,6 +61,7 @@ const LOCAL_PHRASES: Record<LocalCommand, string[]> = {
     'khatam', 'khatm', 'khatam karo',
     'खत्म', 'ख़त्म', 'खतम', 'खत्म करो', 'एंड', 'एन्ड', 'एंड कंसल्टेशन', 'एन्ड कंसल्टेशन', 'एंड कन्सल्टेशन',
     'कंसल्टेशन एंड', 'कंसल्टेशन खत्म', 'कंसल्टेशन ख़त्म',
+    'और कंसल्टेशन', 'aur consultation', // Chrome hears "end" as "and" and writes और
   ],
   save: [
     'save', 'save karo', 'save it', 'save visit', 'save the visit', 'save record', 'save the record',

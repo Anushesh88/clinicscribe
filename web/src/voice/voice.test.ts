@@ -49,6 +49,15 @@ test('splitWakeWord: Devanagari spellings', () => {
   assert.deepEqual(splitWakeWord('स्क्राइव मार्क 46 मिसिंग।'), cmd('मार्क 46 मिसिंग'));
 });
 
+test('"Scribe" heard as "scrub" counts only at the start of a line', () => {
+  assert.deepEqual(splitWakeWord('स्क्रब मार्क 46 मिसिंग'), cmd('मार्क 46 मिसिंग'));
+  assert.deepEqual(splitAtWakeWord('स्क्रब मार्क 46 मिसिंग'), { speech: '', wake: 'स्क्रब मार्क 46 मिसिंग', command: 'मार्क 46 मिसिंग' });
+  assert.deepEqual(splitWakeWord('scrub save'), cmd('save'));
+  assert.equal(splitAtWakeWord('use a soft scrub daily').wake, null);
+  assert.equal(splitAtWakeWord('स्क्रबिंग मत करना').wake, null);
+  for (const t of ['और कंसल्टेशन', 'aur consultation', 'end consultation']) assert.equal(matchLocalCommand(t), 'end', t);
+});
+
 test('splitWakeWord: bare wake word gives an empty command', () => {
   assert.deepEqual(splitWakeWord('Scribe'), cmd(''));
   assert.deepEqual(splitWakeWord('scribe.'), cmd(''));

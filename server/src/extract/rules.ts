@@ -242,6 +242,13 @@ function teethAndPlan(norm: Norm, note: DentalNote, recent: string[] | undefined
 
 export const allergyQuestionNote = (a: string): string => `Asked about ${a} allergy: no clear answer heard`;
 
+/** "Koi allergy hai?", "aapko kisi dawai se allergy hai", "any drug allergies": a question, with or without "kya" / "?". */
+function asksAboutAllergy(raw: string, norm: Norm): boolean {
+  if (isQuestion(raw, norm.tokens)) return true;
+  if (norm.tokens.some((t) => ['mujhe', 'mera', 'meri', 'my', 'haan', 'i'].includes(t))) return false;
+  return norm.tokens.some((t) => ['koi', 'kisi', 'any', 'aap', 'aapko', 'you'].includes(t));
+}
+
 /** A short yes / no from the patient right after an allergy question. */
 function allergyAnswer(norm: Norm, input: SegmentInput, speaker: Speaker): { yes: boolean; allergens: string[] } | null {
   if (speaker === 'doctor' && input.speakerHint === 'doctor') return null;
@@ -249,6 +256,10 @@ function allergyAnswer(norm: Norm, input: SegmentInput, speaker: Speaker): { yes
   if (!prev) return null;
   const pn = normalize(prev);
   if (!talksAboutAllergy(pn)) return null;
+  // Only an allergy QUESTION can be answered. After "haan, penicillin se allergy hai", the next medicine
+  // ("Azithral 500 mg din mein ek baar") is a prescription, not another allergy.
+  if (!asksAboutAllergy(prev, pn)) return null;
+  if (findPrescriptions(norm).hits.some((h) => h.dose || h.frequency || h.duration)) return null;
   // "Koi allergy hai?" … "haan, penicillin se"
   const named = extractAllergies(norm, true);
   if (named.allergies.length) return { yes: true, allergens: named.allergies };
@@ -266,12 +277,13 @@ const DOCTOR_COMPLAINT_MARKERS = /\b(?:complain\w*|c o|chief complaint|shikayat|
 
 export function rulesDelta(input: SegmentInput, now: Date = new Date()): { delta: Delta; speaker: Speaker; norm: Norm } {
   const norm = normalize(input.text);
-  const speaker = inferSpeaker(norm, input.mode, input.speakerHint);
+  let speaker = inferSpeaker(norm, input.mode, input.speakerHint);
   const delta = emptyDelta();
   if (!norm.tokens.length) return { delta, speaker, norm };
 
   const al = extractAllergies(norm);
   const asked = isQuestion(input.text, norm.tokens) && speaker !== 'patient';
+  if (speaker === 'unknown' && talksAboutAllergy(norm) && asksAboutAllergy(input.text, norm)) speaker = 'doctor';
   if (asked && (al.allergies.length || al.mentioned.length)) {
     // "Penicillin se allergy hai kya?" asks; only the answer decides.
     for (const a of [...new Set([...al.allergies, ...al.mentioned])]) delta.notes.push(allergyQuestionNote(a));
@@ -281,6 +293,7 @@ export function rulesDelta(input: SegmentInput, now: Date = new Date()): { delta
     if (al.noneKnown && !input.note.allergies.length) delta.notes.push('No known allergies');
     const answer = allergyAnswer(norm, input, speaker);
     if (answer) {
+      if (speaker === 'unknown') speaker = 'patient';
       if (answer.yes) delta.allergies = [...new Set([...delta.allergies, ...answer.allergens])];
       else for (const a of answer.allergens) delta.notes.push(`No ${a} allergy reported`);
       delta.removeNotes = answer.allergens.map(allergyQuestionNote);

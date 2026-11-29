@@ -13,7 +13,9 @@ const WORD_END = String.raw`(?![\p{L}\p{M}\p{N}])`;
 // A wake word must also start a word, so "describe" and "subscribe" never match.
 const WORD_START = String.raw`(?<![\p{L}\p{M}\p{N}])`;
 
-const START_RE = new RegExp(String.raw`^[\s"'“”‘’(\[]*${PREFIX}${WAKE}${WORD_END}`, 'iu');
+// Chrome hi-IN often hears "Scribe" as "scrub" (स्क्रब). Accepted only at the very start of a line.
+const SCRUB = 'scrub|स्क्र(?:ा)?ब';
+const START_RE = new RegExp(String.raw`^[\s"'“”‘’(\[]*${PREFIX}(?:${WAKE}|${SCRUB})${WORD_END}`, 'iu');
 const ANYWHERE_RE = new RegExp(`${WORD_START}${PREFIX}${WAKE}${WORD_END}`, 'iu');
 
 /**
@@ -36,7 +38,7 @@ export function splitWakeWord(text: string): { isCommand: boolean; command: stri
  */
 export function splitAtWakeWord(text: string): { speech: string; wake: string | null; command: string | null } {
   const t = (text ?? '').normalize('NFC');
-  const m = ANYWHERE_RE.exec(t);
+  const m = START_RE.exec(t) ?? ANYWHERE_RE.exec(t);
   if (!m) return { speech: t.trim(), wake: null, command: null };
   return {
     speech: trimEdgePunct(t.slice(0, m.index)),

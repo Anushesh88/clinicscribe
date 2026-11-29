@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { emptyNote, pendingConfirmations, type DentalNote } from '../../shared/types.ts';
 import { cmd, extract } from './helpers.ts';
+import { extractSegment } from '../src/extract/index.ts';
 
 type Line = ['doctor' | 'patient', string];
 const D = (t: string): Line => ['doctor', t];
@@ -214,4 +215,32 @@ test('complaints: denied symptoms are dropped, "dard nahi ja raha" is still pain
 test('a later line cannot quietly clear a doubt', async () => {
   const n = await run(D('nahi 36 mein RCT karna hai'), D('36 deep caries'));
   assert.equal(n.teeth['36'].needsConfirm, true);
+});
+
+test('a medicine prescribed after an allergy answer is not a second allergy', async () => {
+  // no speaker hints: this is live speech, where labels are only guessed
+  const run = async (lines: string[]) => {
+    let note = emptyNote();
+    const recent: string[] = [];
+    const speakers: string[] = [];
+    for (const text of lines) {
+      const r = await extractSegment({ text, note, lang: 'hi-IN', mode: 'conversation', recent: recent.slice(-4) });
+      note = r.note;
+      recent.push(text);
+      speakers.push(r.speaker);
+    }
+    return { note, speakers };
+  };
+  const a = await run(['कोई एलर्जी है क्या', 'हां जी पेनिसिलिन से एलर्जी है', 'अज़िथ्रल 500 एमजी दिन में एक बार तीन दिन']);
+  assert.deepEqual(a.note.allergies, ['Penicillin']);
+  assert.deepEqual(a.note.alerts, []);
+  assert.deepEqual(a.note.prescriptions.map((r) => r.drug), ['Azithral']);
+  assert.deepEqual(a.speakers, ['doctor', 'patient', 'doctor']);
+  const b = await run(['Doctor, mujhe penicillin se allergy hai.', 'Azithral 500 mg, din mein ek baar, teen din.', 'Dolo 650']);
+  assert.deepEqual(b.note.allergies, ['Penicillin']);
+  // straight after the question, a full prescription is still a prescription…
+  assert.deepEqual((await run(['Koi allergy hai?', 'Azithral 500 mg din mein ek baar'])).note.allergies, []);
+  // …and real answers still count
+  assert.deepEqual((await run(['Koi allergy hai aapko', 'haan penicillin se'])).note.allergies, ['Penicillin']);
+  assert.deepEqual((await run(['Any drug allergies?', 'yes, sulfa'])).note.allergies.length, 1);
 });
