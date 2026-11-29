@@ -83,7 +83,7 @@ export function typedSpeech(text: string): RecognizedSpeech {
  */
 export async function speakSafe(voice: Pick<UseVoice, 'speak'>, text: string, lang: Lang = 'en-IN'): Promise<void> {
   if (!text.trim()) return;
-  const limit = Math.min(15000, Math.max(2500, text.length * 95));
+  const limit = Math.min(15000, Math.max(4000, text.length * 130));
   try {
     await Promise.race([
       Promise.resolve()
