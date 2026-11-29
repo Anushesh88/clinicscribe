@@ -1,7 +1,7 @@
 # ClinicScribe demo video script
 
 **Target length: 2:50. Hard limit: 3:00** (judges' rule). Upload to YouTube as Unlisted (or Public).
-Everything shown must be the real app running from `docker compose up` with **no API key**. The demo lines are the exact ones in `docs/CONTRACT.md`.
+Everything shown must be the real app with **no API key**. Docker isn't needed on the recording PC: run `npm run build` then `npm start` (the container starts the same server file), and show the GitHub CI run as the Docker proof. The demo lines are the exact ones in `docs/CONTRACT.md`.
 
 ## Roles
 
@@ -36,7 +36,7 @@ Times are cumulative. "App says" is the app's own text-to-speech, so it must be 
 | **2:00–2:05** Save blocked *(cut this shot if over time)* | Review. | **Doctor:** "Save." **App says:** "1 item still needs your check." | Caption: "Flagged items can't be saved unanswered." |
 | **2:05–2:13** Review 2 | Hexidine highlighted. | **App says:** "Hexidine 15 ml. Fifteen or fifty?" **Doctor:** "Fifteen." | Hexidine 15 ml confirmed. |
 | **2:13–2:25** Save + history | History screen. | **Doctor:** "Scribe, save." **App says:** "Saved to Ramesh Kumar's record." | Patient history with today's visit at the top: chart, plan, prescriptions, consent time. Scroll once. If a print view exists, flash it for 1 s. |
-| **2:25–2:40** No key, no Chrome | Quick cut: terminal showing `docker compose up` (2 s), then the app in Firefox with the banner "Live voice needs Chrome or Edge. You can still type or run the demo." Type into "Type what was said": `Neeche left side ka six, deep caries hai, RCT karna padega` and press Enter. | **Voice-over:** "No Chrome, no mic, no API key? It still works. Typed lines go through the same pipeline, and the built-in Hinglish rules need no AI at all. Add an OpenAI or Gemini key and extraction upgrades automatically." | Tooth 36 fills from the typed line. Header badge still says "AI key not set: using built-in rules". |
+| **2:25–2:40** No key, no Chrome | Quick cut: the latest green run of the GitHub **CI** workflow, zoomed in on the green tick beside the job **docker compose up (no keys)** (2 s), then the app in Firefox with the banner "Live voice needs Chrome or Edge. You can still type or run the demo." Type into "Type what was said": `Neeche left side ka six, deep caries hai, RCT karna padega` and press Enter. | **Voice-over:** "No Chrome, no mic, no API key? It still works. Typed lines go through the same pipeline, and the built-in Hinglish rules need no AI at all. Add an OpenAI or Gemini key and extraction upgrades automatically." | Tooth 36 fills from the typed line. Header badge still says "AI key not set: using built-in rules". Caption on the CI shot: "Every push: started by docker compose up, no keys (GitHub CI)". |
 | **2:40–2:52** Close | Deck slide 3 or 10, or the app's history screen. | **Voice-over:** "India has nearly three lakh registered dentists, and many work without an assistant. Next: a free three-month pilot in thirty clinics, measuring documentation time. ClinicScribe: speak the consultation, get the record." | End card: "Code: github.com/Anushesh88/clinicscribe". |
 | 2:52–3:00 | Buffer. Do not fill. | | |
 
@@ -72,10 +72,11 @@ Record one complete run in demo mode before the live take. If live recognition m
 
 **Before recording**
 - Use **Chrome or Edge** (latest), in a clean profile (Guest or a new profile) with no extensions and the bookmarks bar hidden (Ctrl+Shift+B).
-- Open the app at **http://localhost** on the port in the README (likely `http://localhost:3000` for the Docker build). The mic only works on `localhost` or HTTPS, never on a plain-HTTP LAN IP.
+- In the `clinicscribe` folder run `npm run build`, then `npm start`, and open **http://localhost:3000**. The live link also works. The mic only works on `localhost` or HTTPS, never on a plain-HTTP LAN IP.
 - **Mic permission:** allow it once before recording (padlock icon in the address bar, then Microphone, then Allow), so the prompt doesn't appear in the video.
 - Set the language selector to **Hinglish (Hindi + English)**.
-- **Reset the data** so rehearsal patients and visits don't show (see the README; for example `docker compose down -v` if data lives in a volume). Check that there isn't already a "Ramesh Kumar, 42" (it would trigger the "42 or 67?" question).
+- **Reset the data** so rehearsal patients and visits don't show: stop the server, delete the `clinicscribe/data` folder and start it again (on the live link, tap **Clear demo data**). The sample list always has a "Ramesh Kumar, 42", so "Naya patient Ramesh Kumar 42 saal" adds a second one. Say "Open Ramesh" to use the existing record, or use a different name.
+- **CI shot:** open https://github.com/Anushesh88/clinicscribe/actions/workflows/ci.yml in a logged-out window, click the latest green run, and check that both jobs are green. Record it as a still of 2 seconds.
 - Screen at **1920x1080**, browser zoom **110–125%** so the tooth chart, toasts and banners read on a phone. Check one test frame at 720p.
 - **Quiet room:** fan and AC off, door closed, phone silent. A headset or USB mic 15–20 cm from the mouth beats the laptop mic. Check the level in Windows Settings > System > Sound > Input.
 - Turn on **Do not disturb** (Windows notifications off). Close Teams, WhatsApp, mail.
@@ -89,7 +90,7 @@ Record one complete run in demo mode before the live take. If live recognition m
 
 **Windows Game Bar (no install)**
 - **Win+Alt+R** starts and stops recording of the active window. **Win+Alt+M** toggles the mic. **Win+G** opens the overlay to check audio settings.
-- It records one app window only, so the Firefox and terminal shots need separate clips. Clips are saved in Videos\Captures.
+- It records one app window only, so the Firefox and GitHub shots need separate clips. Clips are saved in Videos\Captures.
 
 **Editing in Clipchamp (built into Windows 11)**
 - Import the clips, trim dead air and false starts. **Don't cut between a spoken line and its result**: judges need to see it is live.
