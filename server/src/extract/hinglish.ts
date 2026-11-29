@@ -119,7 +119,7 @@ const WORDS = `
 छत्तीस chhattis|चालीस chalis|बयालीस bayalis|पचास pachas|साठ saath|सत्तर sattar|अस्सी assi|नब्बे nabbe|सौ sau|हजार hazaar|पहला pehla
 दूसरा doosra|तीसरा teesra|चौथा chautha|पांचवा paanchva|छठा chhatha|सातवां saatva|आठवां aathva|सोमवार somvaar|मंगलवार mangalvaar
 बुधवार budhvaar|गुरुवार guruvaar|शुक्रवार shukravaar|शनिवार shanivaar|रविवार ravivaar|सिंह singh|राम ram|लाल lal|दास das|सुनीता sunita
-अनीता anita|सूरज suraj|राव rao|खान khan|शाह shah|झा jha|कौर kaur|बाई bai|भाई bhai|जान jaan|दीप deep|वर्मा verma|शेख sheikh|मनीषा manisha|मोहम्मद mohammed|अय्यर iyer|सुनील sunil|अनिता anita
+अनीता anita|सूरज suraj|राव rao|खान khan|शाह shah|झा jha|कौर kaur|बाई bai|भाई bhai|जान jaan|मिलीग्राम mg|मिलिग्राम mg|मिलीलीटर ml|मिलीलिटर ml|मिली ml|दीप deep|वर्मा verma|शेख sheikh|मनीषा manisha|मोहम्मद mohammed|अय्यर iyer|सुनील sunil|अनिता anita
 ज़ीरो zero|जीरो zero|वन one|टू two|थ्री three|फोर four|फाइव five|सिक्स six|सेवन seven|सेवेन seven|एट eight|नाइन nine|टेन ten
 इलेवन eleven|ट्वेल्व twelve|थर्टीन thirteen|फोर्टीन fourteen|फिफ्टीन fifteen|सिक्सटीन sixteen|सेवनटीन seventeen|एटीन eighteen
 नाइनटीन nineteen|ट्वेंटी twenty|थर्टी thirty|फोर्टी forty|फिफ्टी fifty|सिक्सटी sixty|सेवंटी seventy|एटी eighty|नाइंटी ninety

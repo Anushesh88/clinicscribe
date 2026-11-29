@@ -15,6 +15,7 @@ test('Devanagari is shown as Hinglish; translations are never substituted', () =
     ['अच्छा मुंह खोलिए नीचे लेफ्ट साइड का सिक्स डीप कैरीज़ है आरसीटी करना पड़ेगा', 'Accha muh kholiye neeche left side ka six deep caries hai RCT karna padega'],
     ['ऑगमेंटिन 625 एमजी दिन में दो बार पांच दिन', 'Augmentin 625 mg din mein do baar paanch din'],
     ['हेक्सिडीन माउथवॉश १५ एमएल', 'Hexidine mouthwash 15 ml'],
+    ['अज़िथ्रल 500 मिलीग्राम, हेक्सादीन 15 मिलीलीटर', 'Azithral 500 mg, hexidine 15 ml'],
     ['गहरा सड़न है इलाज करना होगा', 'Gehra sadan hai ilaaj karna hoga'], // not "deep", "decay", "treatment"
     ['मुझे पेनिसिलिन से एलर्जी है', 'Mujhe penicillin se allergy hai'],
   ];

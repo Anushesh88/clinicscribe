@@ -500,7 +500,7 @@ export class VoiceEngine {
           finals.push({ text: alt.transcript, confidence: alt.confidence });
         }
       } else {
-        interim += alt.transcript;
+        interim += ` ${alt.transcript}`; // pieces come without spaces between them
       }
     }
     const live = this.mode === 'running' && this.speakingDepth === 0;
