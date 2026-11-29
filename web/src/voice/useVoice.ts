@@ -8,6 +8,7 @@ import type { EngineOptions, EngineSnapshot } from './engine.ts';
 import { UNCLEAR_CONFIDENCE, VOICE_MESSAGES } from './messages.ts';
 import { isSpeechRecognitionSupported } from './speech-api.ts';
 import { speak as speakTts } from './tts.ts';
+import { toHinglish } from '../../../server/src/extract/hinglish.ts';
 
 function initialSnapshot(supported: boolean): EngineSnapshot {
   return {
@@ -48,7 +49,7 @@ export function useVoice(opts: UseVoiceOptions): UseVoice {
         langRef.current,
         {
           onChange: setSnap,
-          onFinal: (speech: RecognizedSpeech) => onFinalRef.current(speech),
+          onFinal: (speech: RecognizedSpeech) => onFinalRef.current({ ...speech, raw: speech.text, text: toHinglish(speech.text) }),
         },
         engineOptsRef.current,
       );
@@ -93,11 +94,13 @@ export function useVoice(opts: UseVoiceOptions): UseVoice {
     [getEngine],
   );
 
+  const interim = useMemo(() => toHinglish(snap.interim), [snap.interim]);
+
   return useMemo<UseVoice>(
     () => ({
       supported,
       state: snap.state,
-      interim: snap.interim,
+      interim,
       level: snap.level,
       error: snap.error,
       unclearReason: snap.unclearReason,
@@ -109,6 +112,6 @@ export function useVoice(opts: UseVoiceOptions): UseVoice {
       resume,
       speak,
     }),
-    [supported, snap, start, stop, pause, resume, speak],
+    [supported, snap, interim, start, stop, pause, resume, speak],
   );
 }

@@ -684,7 +684,7 @@ kbd {
 }
 .new-patient {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(90px, 0.6fr);
+  grid-template-columns: minmax(0, 2fr) minmax(80px, 0.6fr) minmax(120px, 1fr);
   gap: 12px;
   padding: 16px 20px;
   background: var(--surface-2);
@@ -1033,6 +1033,48 @@ kbd {
   margin-top: 4px;
   font-size: 0.85rem;
   color: var(--danger-700);
+}
+.t-unused-row {
+  margin-top: 2px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.t-unused-row .link-btn {
+  min-height: 32px;
+  padding: 4px 2px;
+}
+.voice-card .new-patient {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin-top: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+.voice-card .heard-choice {
+  width: 100%;
+}
+.heard-choice {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.heard-choice p {
+  margin: 0;
+}
+.heard-choice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.np-hint {
+  grid-column: 1 / -1;
+  flex-basis: 100%;
+  margin: 0;
 }
 .t-interim {
   opacity: 0.85;
@@ -2219,6 +2261,12 @@ kbd {
   .consent-lines li {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
+  }
+  .new-patient {
+    grid-template-columns: minmax(80px, 0.6fr) minmax(0, 1fr);
+  }
+  .new-patient .field-wide {
+    grid-column: 1 / -1;
   }
   .voice-card {
     grid-template-columns: minmax(0, 1fr);

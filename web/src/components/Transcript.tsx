@@ -16,12 +16,17 @@ export const Transcript = memo(function Transcript({
   interim,
   failed,
   onRetry,
+  unused,
+  onAddNote,
   emptyHint,
 }: {
   lines: TranscriptLine[];
   interim: InterimLine | null;
   failed?: Record<string, true>;
   onRetry?: (id: string) => void;
+  /** Lines that changed nothing in the note. */
+  unused?: Record<string, true>;
+  onAddNote?: (id: string) => void;
   emptyHint?: string;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -70,6 +75,14 @@ export const Transcript = memo(function Transcript({
                 Not processed.{' '}
                 <button type="button" className="link-btn" onClick={() => onRetry(l.id)}>
                   Retry
+                </button>
+              </div>
+            )}
+            {unused?.[l.id] && onAddNote && (
+              <div className="t-unused-row">
+                Nothing added from this.{' '}
+                <button type="button" className="link-btn" onClick={() => onAddNote(l.id)}>
+                  Add to notes
                 </button>
               </div>
             )}

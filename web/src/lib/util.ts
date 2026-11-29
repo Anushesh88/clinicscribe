@@ -108,9 +108,9 @@ export function storageSet(key: string, value: string): void {
 }
 
 export const LANG_OPTIONS: { value: Lang; label: string }[] = [
-  { value: 'hi-IN', label: 'Hindi + English (hi-IN)' },
-  { value: 'en-IN', label: 'English (en-IN)' },
-  { value: 'ta-IN', label: 'Tamil (ta-IN)' },
+  { value: 'hi-IN', label: 'Hinglish (Hindi + English)' },
+  { value: 'en-IN', label: 'English (India)' },
+  { value: 'ta-IN', label: 'Tamil' },
 ];
 
 export function isLang(v: unknown): v is Lang {

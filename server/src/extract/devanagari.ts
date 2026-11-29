@@ -117,6 +117,20 @@ export const DEVA_WORDS: Array<[string, string]> = [
   ['प्लान', 'plan'], ['प्लैन', 'plan'], ['प्रिस्क्रिप्शन', 'prescription'], ['सेव', 'save'], ['कंसल्टेशन', 'consultation'],
   ['ऐड', 'add'], ['एड', 'add'], ['जोड़ो', 'add'], ['कन्फर्म', 'confirm'], ['करेक्ट', 'correct'], ['हेल्प', 'help'],
   ['पॉज', 'pause'], ['रिज्यूम', 'resume'], ['मेडिसिन', 'medicine'], ['नोट्स', 'note'],
+  // medical history, weekdays, ordinals
+  ['शुगर', 'sugar'], ['डायबिटीज', 'diabetes'], ['डायबिटिक', 'diabetic'], ['मधुमेह', 'madhumeh'], ['बीपी', 'bp'], ['ब्लड', 'blood'],
+  ['प्रेशर', 'pressure'], ['थायराइड', 'thyroid'], ['थाइराइड', 'thyroid'], ['थायरॉइड', 'thyroid'], ['अस्थमा', 'asthma'], ['दमा', 'dama'],
+  ['हार्ट', 'heart'], ['अटैक', 'attack'], ['प्रॉब्लम', 'problem'], ['प्रोब्लम', 'problem'], ['प्रेग्नेंट', 'pregnant'], ['प्रेगनेंट', 'pregnant'],
+  ['प्रेग्नेंसी', 'pregnancy'], ['गर्भवती', 'garbhvati'], ['बुखार', 'bukhar'], ['फीवर', 'fever'], ['मिर्गी', 'mirgi'], ['थिनर', 'thinner'],
+  ['तंबाकू', 'tambaku'], ['तम्बाकू', 'tambaku'], ['गुटखा', 'gutkha'], ['सिगरेट', 'cigarette'], ['स्मोकिंग', 'smoking'], ['बीड़ी', 'bidi'],
+  ['खाता', 'khata'], ['खाती', 'khati'], ['खाते', 'khate'], ['लेता', 'leta'], ['लेती', 'leti'], ['लेते', 'lete'], ['पीता', 'peeta'], ['पीती', 'peeti'],
+  ['हूं', 'hoon'], ['हूँ', 'hoon'], ['बीमारी', 'bimari'], ['रहता', 'rehta'], ['रहती', 'rehti'], ['पेशेंट', 'patient'], ['पेशंट', 'patient'],
+  ['खराब', 'kharab'], ['अगर', 'agar'], ['कम', 'kam'],
+  ['सोमवार', 'monday'], ['मंगलवार', 'tuesday'], ['बुधवार', 'wednesday'], ['गुरुवार', 'thursday'], ['बृहस्पतिवार', 'thursday'],
+  ['शुक्रवार', 'friday'], ['शनिवार', 'saturday'], ['रविवार', 'sunday'], ['मंडे', 'monday'], ['ट्यूसडे', 'tuesday'], ['वेडनेसडे', 'wednesday'],
+  ['थर्सडे', 'thursday'], ['फ्राइडे', 'friday'], ['सैटरडे', 'saturday'], ['संडे', 'sunday'],
+  ['चौथा', 'fourth'], ['पांचवा', 'fifth'], ['पांचवां', 'fifth'], ['छठा', 'sixth'], ['छठवां', 'sixth'], ['सातवां', 'seventh'], ['सातवा', 'seventh'],
+  ['आठवां', 'eighth'], ['आठवा', 'eighth'],
   ...DEVA_NUMBERS,
 ];
 

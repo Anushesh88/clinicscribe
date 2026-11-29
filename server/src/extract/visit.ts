@@ -3,6 +3,8 @@ import type { Norm } from './normalize.ts';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
 export type VisitUnit = 'day' | 'week' | 'month';
 
 /** Today's calendar date in Asia/Kolkata, as a UTC-midnight Date. */
@@ -47,6 +49,15 @@ export function extractNextVisit(norm: Norm, now: Date = new Date()): { value: s
   }
   if (/\b(?:agle hafte|next week)\b/.test(text)) return make(1, 'week');
   if (/\b(?:agle mahine|next month)\b/.test(text)) return make(1, 'month');
+  // "somvaar ko aana": the coming Monday (never today)
+  const wd = WEEKDAYS.findIndex((d) => new RegExp(`\\b${d}\\b`).test(text));
+  if (hasTrigger && wd >= 0) {
+    const d = kolkataToday(now);
+    const days = ((wd - d.getUTCDay() + 6) % 7) + 1;
+    d.setUTCDate(d.getUTCDate() + days);
+    const name = WEEKDAYS[wd][0].toUpperCase() + WEEKDAYS[wd].slice(1);
+    return { value: `Follow-up on ${name} (${formatDate(d)})`, amount: days, unit: 'day' };
+  }
   if (hasTrigger && /\b(?:kal|tomorrow)\b/.test(text)) return make(1, 'day');
   if (hasTrigger && /\bparson\b/.test(text)) return make(2, 'day');
   return null;

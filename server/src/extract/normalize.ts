@@ -231,6 +231,14 @@ export const LATIN_SYNONYMS: Record<string, string> = {
   alergic: 'allergic', elergic: 'allergic', pencillin: 'penicillin', penicilin: 'penicillin', pencilin: 'penicillin',
   penicillins: 'penicillin', pensilin: 'penicillin', penicilline: 'penicillin', sulpha: 'sulfa', painkillers: 'painkiller',
   nsaids: 'nsaid',
+  // weekdays, ordinals, history
+  somvaar: 'monday', somvar: 'monday', somwar: 'monday', mangalvaar: 'tuesday', mangalvar: 'tuesday', mangalwar: 'tuesday',
+  budhvaar: 'wednesday', budhvar: 'wednesday', budhwar: 'wednesday', guruvaar: 'thursday', guruvar: 'thursday', guruwar: 'thursday',
+  shukravaar: 'friday', shukravar: 'friday', shukrawar: 'friday', shanivaar: 'saturday', shanivar: 'saturday', shaniwar: 'saturday',
+  ravivaar: 'sunday', ravivar: 'sunday', raviwar: 'sunday', itvaar: 'sunday', itwar: 'sunday',
+  chautha: 'fourth', paanchva: 'fifth', panchva: 'fifth', paanchwa: 'fifth', panchwa: 'fifth', chhatha: 'sixth', chhata: 'sixth',
+  chatha: 'sixth', saatva: 'seventh', satva: 'seventh', saatwa: 'seventh', aathva: 'eighth', athva: 'eighth', aathwa: 'eighth',
+  kharaab: 'kharab', tambakhu: 'tambaku', tambakoo: 'tambaku', bukhaar: 'bukhar', hun: 'hoon', hain: 'hai',
   // commands
   scribe: 'scribe', describe: 'scribe', script: 'scribe', scribes: 'scribe', skribe: 'scribe',
 };

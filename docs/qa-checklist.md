@@ -68,7 +68,7 @@ Run demo mode in Chrome **and** in Firefox.
 
 ## E. Live mic, Chrome and Edge, hi-IN (J2, C: languages)
 
-Set the language to **Hindi + English (hi-IN)**. Run each phrase in **Chrome** and again in **Edge**. Chrome's exact output varies: it may return Devanagari, Latin, or a mix, with numbers as digits. Write down what it actually returned. Use a **fresh visit for each block**, so allergy and drug lines don't interfere.
+Set the language to **Hinglish (Hindi + English)**. Run each phrase in **Chrome** and again in **Edge**. Chrome's exact output varies: it may return Devanagari, Latin, or a mix, with numbers as digits. Write down what it actually returned. Use a **fresh visit for each block**, so allergy and drug lines don't interfere.
 
 "Demo" means the line is in the contract's demo script (must pass). "Stretch" means it isn't (nice to pass, note failures for the Extraction engineer).
 
@@ -121,6 +121,9 @@ Also check by voice:
 - [ ] G12a. **Allergy blocks saving:** with the alert showing, "Save" is refused. A bare "haan" gets "Please say keep, or remove." "Keep" saves and adds "Doctor kept despite alert: …" to the note; "remove" drops the drug.
 - [ ] G12b. **Don't is never do:** "36 mein RCT nahi karna hai" adds no root canal, "Augmentin mat lena" adds no drug, and "penicillin se allergy hai kya?" adds no allergy until the patient answers.
 - [ ] G12c. **Dose without a comma:** "Augmentin 625 din mein do baar paanch din" keeps 625 mg. "Augmentin din mein do baar" asks about the missing dose.
+- [ ] G12e. **Hinglish:** with Hinglish selected, everything on screen is in English letters, never Devanagari.
+- [ ] G12f. **Patient by voice:** say "Mera naam Sunita Devi hai". A form opens with the name and the app asks the age. Say "paintees", then "mobile 98765 43210", then "add". The consultation opens.
+- [ ] G12g. **Unused line:** say something non-clinical in a consultation. It shows "Nothing added from this. Add to notes".
 - [ ] G12d. **Phone:** on Android Chrome, start a consult and speak. There is no "can't record now as Chrome is recording" message, and no line appears twice. If the phone still refuses the mic, a yellow banner appears after 3 tries; **Speak with keyboard** plus the keyboard's mic completes the visit. Repeat with Chrome's "Desktop site" on.
 - [ ] G13. **Save blocked while pending:** in Review with 2 items pending, "Save" makes the app say **"2 items still need your check."** and there is **no** `POST /api/visits` in DevTools > Network.
 - [ ] G14. **Server-side block:** `POST /api/visits` with a note that still has a `needsConfirm: true` item returns **400**.

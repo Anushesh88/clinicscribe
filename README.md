@@ -31,7 +31,7 @@ Then open **http://localhost:3000**.
 
 | Way | What to do |
 |---|---|
-| **Live voice** | Use **Chrome or Edge** and allow the microphone when asked. Pick the language (default "Hindi + English (hi-IN)"), open a patient and speak. |
+| **Live voice** | Use **Chrome or Edge** and allow the microphone when asked. Pick the language (default "Hinglish (Hindi + English)"), open a patient and speak. |
 | **Demo consultation** | Click **Run demo consultation**. It plays the scripted Hinglish consultation below through the same pipeline, so it needs no mic and works in any browser. |
 | **Type what was said** | The **Type what was said** box is always there. Typed lines go through exactly the same pipeline as speech, and a line that starts with "Scribe" is a command. |
 
@@ -105,6 +105,10 @@ The result: tooth 36 has a root canal planned (held for checking, because "lower
 | **Unclear audio** | Low-confidence speech, or sound with nothing recognised for 5 s, turns the mic amber and shows "Can't hear clearly. Move the mic closer." Low-confidence lines go into the transcript as `[unclear]` and are never turned into note items. |
 | **High-stakes values** | Tooth numbers inferred from position words ("lower left six" → 36), (when treatment is planned on them), drug names that only matched fuzzily, missing doses, and doses with a sound-alike number (13/30, 14/40 … 19/90) are marked for checking, with a question. **The server refuses to save a visit while any of these remain.** |
 | **"Don't" and questions** | "36 mein RCT nahi karna" is not planned, "Augmentin mat lena" is not prescribed, and "allergy hai kya?" is not recorded as an allergy. Anything else in such a line must be confirmed. Cancelling something said earlier is asked: "Keep it in the plan?" |
+| **Hindi script** | Chrome writes Hindi speech in Devanagari, even English words. People see readable Hinglish ("Neeche left side ka six deep caries hai"); the rules read the original words. |
+| **Speech that is not a command** (patients screen) | Name, age and mobile number fill a new-patient form, the app asks for what is missing, and "add" saves it. A name already on the list offers **Open** or **Add as new**. |
+| **A line that adds nothing to the note** | It stays in the transcript with an **Add to notes** button. |
+| **Medical history** | Sugar, BP, thyroid, asthma, heart problem, pregnancy, fever, blood thinners and tobacco go into the notes. Denials and questions do not. |
 | **Self-corrections** | "500 mg… nahi, 625 mg" or "no, 37" keeps the new value and shows the old one struck through. |
 | **Allergy conflicts** | A penicillin allergy plus amoxicillin, Augmentin, Amoxyclav, Mox or ampicillin raises a red alert such as "Penicillin allergy: Augmentin prescribed". Alerts are recomputed on every update and again on save. **A visit cannot be saved until the doctor says keep (written into the note) or remove.** |
 | **No AI key** | Not an error. A neutral badge says the built-in rules are in use. |

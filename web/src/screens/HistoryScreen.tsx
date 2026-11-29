@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../api.ts';
-import { TOOTH_STATUS_LABEL } from '../../../shared/types.ts';
+import { toothStatusText } from '../../../shared/types.ts';
 import type { Patient, PatientDetail, Visit } from '../../../shared/types.ts';
 import { sortTeeth } from '../consult/noteOps.ts';
 import { BackIcon, MicIcon, PrintIcon } from '../components/icons.tsx';
@@ -199,7 +199,7 @@ function VisitCard({ visit, onPrint }: { visit: Visit; onPrint: () => void }) {
                       <StatusSwatch status={t.status} />
                       {t.tooth}
                     </span>{' '}
-                    {TOOTH_STATUS_LABEL[t.status]}
+                    {toothStatusText(t)}
                     {t.findings.length > 0 && <span className="muted"> — {t.findings.join(', ')}</span>}
                   </li>
                 ))}

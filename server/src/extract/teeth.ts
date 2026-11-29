@@ -59,6 +59,10 @@ export interface ToothRef {
   phrase?: string;
 }
 
+/** Only inside a position phrase ("neeche left ka chhatha daant"). */
+const PLACE_ORDINALS: Record<string, number> = { fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8 };
+addKnownWords(Object.keys(PLACE_ORDINALS));
+
 const ORDINALS: Record<string, number> = { first: 1, second: 2, third: 3, '1': 1, '2': 2, '3': 3 };
 
 /** A tooth-number slot inside a position phrase: 1–8, "wisdom tooth", "akal daadh", "first molar"… */
@@ -86,6 +90,7 @@ function toothSlot(tokens: string[], j: number): { n: number; end: number; word?
       if (n >= 1 && n <= 8) return { n, end: k + 1, word: `${['', 'first', 'second', 'third'][ord]} ${tokens[k]}` };
     }
   }
+  if (Object.prototype.hasOwnProperty.call(PLACE_ORDINALS, t)) return { n: PLACE_ORDINALS[t], end: j + 1 };
   const v = wordValue(t);
   if (v !== null && v >= 1 && v <= 8 && !/^\d{2,}$/.test(t)) {
     const next = tokens[j + 1];

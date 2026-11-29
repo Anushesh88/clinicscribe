@@ -110,6 +110,7 @@ export function newId(prefix: string, note: DentalNote): string {
 export function toothLabel(e: ToothEntry): string {
   const status = TOOTH_STATUS_LABEL[e.status].toLowerCase();
   const parts = e.findings.filter((f) => f.toLowerCase() !== status);
+  if (e.status === 'healthy' && parts.length) return `${e.tooth}: ${parts.join(' — ')}`; // "damaged — healthy" makes no sense
   return `${e.tooth}: ${[...parts, status].join(' — ')}`;
 }
 export function planText(p: PlanItem): string {

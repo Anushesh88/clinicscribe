@@ -4,6 +4,7 @@
 import type { Lang } from '../../../shared/types.ts';
 import { matchLocalCommand, parseConsent, parseYesNo, splitWakeWord } from '../voice/index.ts';
 import type { LocalCommand, RecognizedSpeech, UseVoice } from '../voice/index.ts';
+import { toHinglish } from '../../../server/src/extract/hinglish.ts';
 import { sleep } from './util.ts';
 
 function safe<T>(fn: () => T): T | null {
@@ -73,7 +74,7 @@ export function reviewYesNo(text: string): 'yes' | 'no' | null {
 export function typedSpeech(text: string): RecognizedSpeech {
   const t = text.trim();
   const w = safe(() => splitWakeWord(t)) ?? { isCommand: false, command: null };
-  return { text: t, confidence: null, unclear: false, isCommand: w.isCommand, command: w.command };
+  return { text: toHinglish(t), raw: t, confidence: null, unclear: false, isCommand: w.isCommand, command: w.command };
 }
 
 /**

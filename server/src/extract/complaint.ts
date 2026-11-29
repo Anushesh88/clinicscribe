@@ -13,7 +13,7 @@ const SYMPTOMS: Array<[string, RegExp]> = [
   ['broken tooth', /\b(?:toot|toota|broken|chipped|cracked)\b/],
   ['sensitivity to cold', /\b(?:thanda|cold|ice|chilled)\b/],
   ['sensitivity to hot', /\b(?:garam|hot)\b/],
-  ['sensitivity to sweets', /\b(?:meetha|sweets?|sugar)\b/],
+  ['sensitivity to sweets', /\b(?:meetha|sweets?|sugar (?:lagt[aie]|lagne|khane|wal[aei]))\b/],
   ['bad breath', /\b(?:badboo|bad breath|smell)\b/],
   ['food lodgement', /\b(?:fasta|fas jata|food stuck|stuck)\b/],
   ['mouth ulcers', /\b(?:chhale|ulcers?)\b/],

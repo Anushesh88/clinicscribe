@@ -1,7 +1,9 @@
 // Extraction entry points used by the server routes. Keep these three exports stable.
 import type {
+  Change,
   CommandRequest,
   CommandResponse,
+  DentalNote,
   Engine,
   ExtractRequest,
   ExtractResponse,
@@ -9,6 +11,7 @@ import type {
 } from '../../../shared/types.ts';
 import { chatJson, getLlmConfig } from '../llm/client.ts';
 import { buildCommandUser, COMMAND_SYSTEM } from '../llm/prompts.ts';
+import { toHinglish } from './hinglish.ts';
 import { runCommandRules } from './commands.ts';
 import { llmDelta } from './llmDelta.ts';
 import { applyDelta, finalizeNote, sanitizeNote } from './note.ts';
@@ -26,6 +29,13 @@ function toInput(req: ExtractRequest): SegmentInput {
     speakerHint: hint as Speaker | undefined,
     recent: Array.isArray(r.recent) ? r.recent.filter((x): x is string => typeof x === 'string').slice(-6).map((x) => x.slice(0, 500)) : undefined,
   };
+}
+
+/** Free text shown to people is Hinglish; Devanagari only reaches the note through dictated notes. */
+function readable<T extends { note: DentalNote; changes: Change[] }>(res: T): T {
+  res.note.notes = res.note.notes.map(toHinglish);
+  for (const c of res.changes) c.label = toHinglish(c.label);
+  return res;
 }
 
 export async function extractSegment(req: ExtractRequest): Promise<ExtractResponse> {
@@ -52,10 +62,17 @@ export async function extractSegment(req: ExtractRequest): Promise<ExtractRespon
   finalizeNote(note, changes);
   const res: ExtractResponse = { note, changes, speaker, engine };
   if (warning) res.warning = warning;
-  return res;
+  return readable(res);
 }
 
 export async function runCommand(req: CommandRequest): Promise<CommandResponse> {
+  const res = readable(await runCommandRaw(req));
+  res.reply = toHinglish(res.reply);
+  if (res.readText) res.readText = toHinglish(res.readText);
+  return res;
+}
+
+async function runCommandRaw(req: CommandRequest): Promise<CommandResponse> {
   const r = (req ?? {}) as Partial<CommandRequest>;
   const safe: CommandRequest = {
     text: typeof r.text === 'string' ? r.text.slice(0, 1000) : '',

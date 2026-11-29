@@ -205,6 +205,11 @@ export function emptyNote(): DentalNote {
   };
 }
 
+/** Status for display: a tooth with a finding but no status yet is not called "Healthy". */
+export function toothStatusText(t: Pick<ToothEntry, 'status' | 'findings'>): string {
+  return t.status === 'healthy' && t.findings.length > 0 ? 'Finding' : TOOTH_STATUS_LABEL[t.status];
+}
+
 /** Chart rows as seen facing the patient: patient's right is on the viewer's left. */
 export const FDI_UPPER: string[] = ['18', '17', '16', '15', '14', '13', '12', '11', '21', '22', '23', '24', '25', '26', '27', '28'];
 export const FDI_LOWER: string[] = ['48', '47', '46', '45', '44', '43', '42', '41', '31', '32', '33', '34', '35', '36', '37', '38'];

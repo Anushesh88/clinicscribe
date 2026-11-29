@@ -1,7 +1,7 @@
 import { memo } from 'react';
 // Structured note sections, filled live from /api/extract and /api/command responses.
 import type { ReactNode } from 'react';
-import { TOOTH_STATUS_LABEL } from '../../../shared/types.ts';
+import { toothStatusText } from '../../../shared/types.ts';
 import type { ChangeKind, Confidence, DentalNote } from '../../../shared/types.ts';
 import { sortTeeth } from '../consult/noteOps.ts';
 import { StatusSwatch } from './ToothChart.tsx';
@@ -79,7 +79,7 @@ export const NotePanel = memo(function NotePanel({ note, isHighlighted, focus, c
                     {t.tooth}
                   </span>
                   <span>
-                    {TOOTH_STATUS_LABEL[t.status]}
+                    {toothStatusText(t)}
                     {t.findings.length > 0 && <span className="muted"> — {t.findings.join(', ')}</span>}
                   </span>
                   <ConfirmMark c={t} />

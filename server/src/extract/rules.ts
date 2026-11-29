@@ -7,6 +7,7 @@ import { CORRECTION_MARKERS, addKnownWords, isNumberToken, normalize, words, typ
 import { findDrugs, findPrescriptions, parseRxAttrs } from './rx.ts';
 import { extractAllergies, isAllergyMention, talksAboutAllergy } from './safety.ts';
 import { isClearlyNegated, isNegator, isQuestion, lineDoubt } from './negation.ts';
+import { extractHistory } from './history.ts';
 import { inferSpeaker } from './speaker.ts';
 import { findToothRefs, type ToothRef } from './teeth.ts';
 import { extractNextVisit } from './visit.ts';
@@ -28,7 +29,7 @@ const CARIES_MOD: Record<string, string> = { deep: 'deep', shallow: 'shallow', s
 const NEEDED = new Set(['karni', 'karna', 'karne', 'karenge', 'chahiye', 'needed', 'need', 'needs', 'required', 'advised', 'advise', 'padega', 'plan', 'planned', 'karo', 'kariye', 'kijiye', 'lagani', 'lagana', 'lagega', 'hogi', 'hoga', 'karwa', 'karwani', 'lagwana', 'suggest', 'suggested', 'do', 'will']);
 const EXISTING = new Set(['already', 'hua', 'hui', 'kiya', 'done', 'existing', 'old', 'purani', 'purana', 'pehle', 'laga', 'lagi', 'present', 'previous', 'treated', 'completed', 'chuka', 'chuki', 'chuke', 'gaya', 'gayi']);
 const CONNECTORS = new Set(['on', 'in', 'for', 'of', 'ka', 'ki', 'ke', 'mein', 'wala', 'wale', 'tooth', 'number', 'the', 'to', 'at']);
-const FINDINGS: Record<string, string> = { fracture: 'fractured', fractured: 'fractured', mobile: 'mobile', mobility: 'mobile', abscess: 'abscess', pus: 'abscess', tender: 'tender on percussion', sensitive: 'sensitive', sensitivity: 'sensitive', attrition: 'attrition', abrasion: 'abrasion' };
+const FINDINGS: Record<string, string> = { fracture: 'fractured', fractured: 'fractured', mobile: 'mobile', mobility: 'mobile', abscess: 'abscess', pus: 'abscess', tender: 'tender on percussion', sensitive: 'sensitive', sensitivity: 'sensitive', attrition: 'attrition', abrasion: 'abrasion', kharab: 'damaged' };
 const PROCEDURES: Record<string, { procedure: string; toothless?: boolean }> = {
   scaling: { procedure: 'Scaling', toothless: true }, cleaning: { procedure: 'Scaling', toothless: true }, safai: { procedure: 'Scaling', toothless: true },
   polishing: { procedure: 'Scaling', toothless: true }, prophylaxis: { procedure: 'Scaling', toothless: true },
@@ -288,6 +289,8 @@ export function rulesDelta(input: SegmentInput, now: Date = new Date()): { delta
   // the question note goes once any line settles that allergy
   const settled = [...delta.allergies, ...(asked ? [] : al.denied)];
   if (settled.length) delta.removeNotes = [...new Set([...(delta.removeNotes ?? []), ...settled.map(allergyQuestionNote)])];
+
+  for (const h of extractHistory(norm)) delta.notes.push(h);
 
   const text = words(norm).join(' ');
   const wantsComplaint = speaker === 'patient' || DOCTOR_COMPLAINT_MARKERS.test(text) || (speaker === 'unknown' && COMPLAINT_WORDS.test(text));

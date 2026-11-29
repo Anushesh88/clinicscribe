@@ -223,6 +223,8 @@ export function ConsultScreen({
                 interim={c.phase === 'consult' ? liveInterim : null}
                 failed={c.failed}
                 onRetry={c.retryLine}
+                unused={c.unused}
+                onAddNote={c.addLineToNotes}
                 emptyHint={
                   dictation
                     ? 'Start dictation when the patient has left, or type below.'

@@ -1,5 +1,5 @@
 // Clean A4 visit summary, shown only when printing (see @media print in styles.css).
-import { TOOTH_STATUS_LABEL } from '../../../shared/types.ts';
+import { toothStatusText } from '../../../shared/types.ts';
 import type { Patient, Visit } from '../../../shared/types.ts';
 import { sortTeeth } from '../consult/noteOps.ts';
 import { formatClock, formatDate, formatDateTime } from '../lib/util.ts';
@@ -77,7 +77,7 @@ export function PrintSummary({
               {teeth.map((t) => (
                 <tr key={t.tooth}>
                   <td>{t.tooth}</td>
-                  <td>{TOOTH_STATUS_LABEL[t.status]}</td>
+                  <td>{toothStatusText(t)}</td>
                   <td>{t.findings.join(', ') || '—'}</td>
                 </tr>
               ))}

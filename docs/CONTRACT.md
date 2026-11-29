@@ -48,6 +48,7 @@ Errors are returned as `{ "error": "message" }` with a 4xx or 5xx status. On fir
 
 ## The voice flow (this is the product)
 1. **Patients screen.** The doctor says "New patient, Ramesh Kumar, 42" (or "Naya patient Ramesh Kumar 42 saal"), says "Open Ramesh", or taps a row. The app speaks "Ramesh Kumar, 42. Ready." If two or more patients match, it speaks "Ramesh Kumar, 42 or 67?" and lists them.
+   - Anything else with a name, age or mobile number opens a new-patient form that further speech fills ("umar 35", "mobile 98…", "add", "cancel"). A name already on the list offers Open or Add as new.
 2. **Consent.** The app speaks "Please take the patient's consent to record." The screen shows a consent line in Hindi, English and Tamil. If the patient says yes (haan / yes / theek hai / sari / हाँ / சரி), the app logs `consentAt` and speaks "Recording started." If the patient says no (nahi / no / नहीं), it switches to **Dictation mode**: only the doctor dictates after the patient leaves, and every line is `speaker: 'doctor'`.
 3. **Listening.** The app **never speaks** during the consultation. Each final speech result goes to `POST /api/extract`, the note updates live, changed items pulse once, and a small toast lists what changed.
 4. **Commands during the consultation** start with the wake word **"Scribe"**. The voice module also accepts common mis-hearings (Latin or Devanagari, for example "स्क्राइब"). Commands handled locally on the client: pause, resume, end consultation, help. Everything else goes to `POST /api/command` with phase `consult`, for example "mark 46 missing", "note: allergic to penicillin" or "remove Augmentin". Feedback is **only a chime and a toast**, never speech.
@@ -76,7 +77,8 @@ Errors are returned as `{ "error": "message" }` with a 4xx or 5xx status. On fir
 - **Mic permission denied:** a banner explains how to allow the mic. **Speech network error:** "Speech service unreachable. Check your internet." The transcript is kept.
 
 ## Languages
-- The UI selector offers "Hindi + English (hi-IN)" (default), "English (en-IN)" and "Tamil (ta-IN)".
+- The UI selector offers "Hinglish (Hindi + English)" (hi-IN, default), "English (India)" (en-IN) and "Tamil" (ta-IN).
+- People see Hinglish (`server/src/extract/hinglish.ts`: transcript, interim text, names, notes). The rules always get the original words (`RecognizedSpeech.raw`).
 - With hi-IN, Chrome returns Devanagari for Hindi words and often writes English words in Devanagari too, for example "नीचे लेफ्ट साइड का सिक्स डीप कैरीज़ है आरसीटी करना पड़ेगा". Sometimes it returns Latin script, and numbers as digits ("6").
 - The rule extractor **must** handle Latin Hinglish, Devanagari Hinglish, plain English, digits and number words in both scripts.
 - Tamil needs only the transcript, consent words, digits and English drug names.

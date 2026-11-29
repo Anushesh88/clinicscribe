@@ -117,6 +117,10 @@ export function useConsult(opts: ConsultOptions) {
   const promptedRef = useRef(false);
   const dictationStartedRef = useRef(false);
   const failedLines = useRef(new Map<string, { line: TranscriptLine; hint?: Speaker }>());
+  /** Line id -> the words exactly as recognised (the transcript shows them in Hinglish). */
+  const rawText = useRef(new Map<string, string>());
+  /** Lines that changed nothing in the note: each offers "Add to notes". */
+  const [unused, unusedRef, setUnused] = useStateRef<Record<string, true>>({});
 
   const toast: PushToast = (t) => optsRef.current.toast(t);
 
@@ -322,9 +326,9 @@ export function useConsult(opts: ConsultOptions) {
     });
   };
 
-  const handleConsentText = (text: string) => {
+  const handleConsentText = (text: string, raw = text) => {
     setConsentHeard(text);
-    const ans = consentAnswer(text);
+    const ans = consentAnswer(raw);
     if (ans === 'yes') {
       setConsentHint(null);
       acceptConsent();
@@ -344,10 +348,10 @@ export function useConsult(opts: ConsultOptions) {
       const recent = (idx >= 0 ? all.slice(0, idx) : all)
         .filter((l) => !l.unclear && (l.kind ?? 'speech') === 'speech')
         .slice(-4)
-        .map((l) => l.text);
+        .map((l) => rawText.current.get(l.id) ?? l.text);
       try {
         const res = await api.extract({
-          text: line.text,
+          text: rawText.current.get(line.id) ?? line.text,
           note: noteRef.current,
           lang: optsRef.current.lang,
           mode: modeRef.current,
@@ -365,6 +369,8 @@ export function useConsult(opts: ConsultOptions) {
         }
         markChanged(res.changes);
         toastChanges(res.changes);
+        // short fillers ("accha", "theek hai") need no offer
+        if (!res.changes.length && line.text.split(/\s+/).length >= 3) setUnused({ ...unusedRef.current, [line.id]: true });
         if (res.warning) toast({ kind: 'warn', title: res.warning });
       } catch (e) {
         failedLines.current.set(line.id, { line, hint });
@@ -378,6 +384,20 @@ export function useConsult(opts: ConsultOptions) {
   const retryLine = useCallback((id: string) => {
     const f = failedLines.current.get(id);
     if (f) runExtract(f.line, f.hint);
+  }, []);
+
+  /** The doctor wants a line in the note that the rules did not use. */
+  const addLineToNotes = useCallback((id: string) => {
+    enqueue(async () => {
+      const line = transcriptRef.current.find((l) => l.id === id);
+      if (!line || !unusedRef.current[id]) return;
+      const { [id]: _done, ...rest } = unusedRef.current;
+      setUnused(rest);
+      const n = noteRef.current;
+      if (!n.notes.includes(line.text)) applyNote({ ...n, notes: [...n.notes, line.text] });
+      markChanged([{ kind: 'note', key: String(noteRef.current.notes.indexOf(line.text)), label: line.text, needsConfirm: false }]);
+      toast({ kind: 'ok', title: 'Added to notes', lines: [line.text] });
+    });
   }, []);
 
   const onUnknown = (reply?: string) => {
@@ -465,6 +485,7 @@ export function useConsult(opts: ConsultOptions) {
       return;
     }
     const line = addLine({ speaker: speakerHint ?? 'unknown', text: speech.text, confidence: speech.confidence });
+    if (speech.raw && speech.raw !== speech.text) rawText.current.set(line.id, speech.raw);
     runExtract(line, speakerHint);
   };
 
@@ -579,7 +600,7 @@ export function useConsult(opts: ConsultOptions) {
 
   const handleReviewUtterance = (speech: RecognizedSpeech, source: InputSource) => {
     if (source === 'mic' && pausedRef.current) {
-      const cmd = cleanCommand(speech.isCommand ? speech.command ?? '' : speech.text);
+      const cmd = cleanCommand(speech.isCommand ? speech.command ?? '' : (speech.raw ?? speech.text));
       if (localCommand(cmd) === 'resume') handleLocalReview('resume');
       return;
     }
@@ -589,7 +610,7 @@ export function useConsult(opts: ConsultOptions) {
       return;
     }
     // Every utterance is a command in Review; the wake word is optional.
-    const text = cleanCommand(speech.isCommand ? speech.command ?? '' : speech.text);
+    const text = cleanCommand(speech.isCommand ? speech.command ?? '' : (speech.raw ?? speech.text));
     if (!text) {
       if (speech.isCommand) toast({ kind: 'info', title: 'Listening for a command…', ttl: 3000 });
       return;
@@ -747,7 +768,7 @@ export function useConsult(opts: ConsultOptions) {
     const p = phaseRef.current;
     if (p === 'consent') {
       if (speech.unclear) setConsentHint(UNCLEAR_TEXT);
-      else handleConsentText(speech.text);
+      else handleConsentText(speech.text, speech.raw);
     } else if (p === 'consult') {
       handleConsultSpeech(speech, undefined, 'mic');
     } else {
@@ -792,6 +813,8 @@ export function useConsult(opts: ConsultOptions) {
     busy,
     helpOpen,
     failed,
+    unused,
+    addLineToNotes,
     saving,
     consentHeard,
     consentHint,

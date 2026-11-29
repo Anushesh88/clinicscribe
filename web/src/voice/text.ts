@@ -121,6 +121,11 @@ HI_DEVA.forEach((variants, n) => {
   for (const v of variants.split('/')) HI_DEVA_MAP.set(fold(v), n);
 });
 
+/** Every Devanagari number word with its value (1..100). */
+export const HINDI_NUMBER_WORDS: ReadonlyArray<readonly [string, number]> = HI_DEVA.flatMap((variants, n) =>
+  variants ? variants.split('/').map((v) => [v, n] as const) : [],
+);
+
 // Common Hindi number words in Latin script. Several are also ordinary words or surnames
 // ("do", "das", "sat"), so callers only accept them next to a unit like "saal".
 const HI_LATIN_MAP = new Map<string, number>([

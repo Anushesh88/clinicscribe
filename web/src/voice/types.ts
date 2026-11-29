@@ -10,7 +10,9 @@ export interface VoiceErrorInfo {
 
 /** One final recognition result. */
 export interface RecognizedSpeech {
-  text: string; // full text as recognised (original script)
+  text: string; // what people see: Devanagari shown as Hinglish
+  /** Exactly what was recognised (original script); the rules read this. Absent = same as text. */
+  raw?: string;
   confidence: number | null; // null when the engine gives none
   unclear: boolean; // true => low confidence; Frontend shows [unclear] and does not extract it
   isCommand: boolean; // started with the wake word "Scribe"
