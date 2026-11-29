@@ -4,7 +4,7 @@ import type { Lang } from '../../../shared/types.ts';
 export type MicState = 'off' | 'starting' | 'listening' | 'unclear' | 'paused' | 'speaking' | 'error';
 
 export interface VoiceErrorInfo {
-  code: 'not-supported' | 'not-allowed' | 'no-mic' | 'network' | 'other';
+  code: 'not-supported' | 'not-allowed' | 'no-mic' | 'mic-busy' | 'network' | 'other';
   message: string;
 }
 
@@ -37,6 +37,10 @@ export interface UseVoice {
   level: number; // mic input level 0..1
   error: VoiceErrorInfo | null;
   unclearReason: string | null; // e.g. "Can't hear clearly. Move the mic closer."
+  /** Phones: why live voice isn't working (the keyboard's own mic is offered instead), or null. */
+  phoneHelp: string | null;
+  /** Phones: the mic was refused and has not worked since. Don't start it again without a tap. */
+  phoneBlocked: boolean;
   start: () => void;
   stop: () => void;
   pause: () => void;

@@ -9,7 +9,8 @@ import type { MeterStartResult } from './meter.ts';
 import { UNCLEAR_CONFIDENCE, VOICE_MESSAGES, langNotSupportedMessage } from './messages.ts';
 import { splitAtWakeWord } from './wake.ts';
 import { trimEdgePunct } from './text.ts';
-import { mergeMobileFinals, singleMicClient } from './platform.ts';
+import { logVoice } from './diag.ts';
+import { detectSingleMic, mergeMobileFinals } from './platform.ts';
 
 export interface EngineSnapshot {
   state: MicState;
@@ -17,6 +18,8 @@ export interface EngineSnapshot {
   level: number;
   error: VoiceErrorInfo | null;
   unclearReason: string | null;
+  phoneHelp: string | null;
+  phoneBlocked: boolean;
 }
 
 export interface EngineCallbacks {
@@ -56,13 +59,20 @@ const MAX_NETWORK_FAILS = 6;
 const RESUME_AFTER_SPEAK_MS = 200;
 /** Phones: the speech service needs a moment to release the mic between sessions. */
 const MOBILE_RESTART_MS = 350;
+/** Phones: each failed start shows a system message, so give up (and offer the keyboard) quickly. */
+const MAX_PHONE_FAST_FAILS = 2;
+/** Phones: this many sessions with no words at all, and never any before -> offer the keyboard. */
+const SILENT_SESSIONS = 3;
 
 const E_NOT_SUPPORTED: VoiceErrorInfo = { code: 'not-supported', message: VOICE_MESSAGES.notSupported };
 const E_NOT_ALLOWED: VoiceErrorInfo = { code: 'not-allowed', message: VOICE_MESSAGES.notAllowed };
 const E_SERVICE_NOT_ALLOWED: VoiceErrorInfo = { code: 'not-allowed', message: VOICE_MESSAGES.serviceNotAllowed };
 const E_INSECURE: VoiceErrorInfo = { code: 'not-allowed', message: VOICE_MESSAGES.insecure };
 const E_NO_MIC: VoiceErrorInfo = { code: 'no-mic', message: VOICE_MESSAGES.noMic };
-const E_MIC_BUSY: VoiceErrorInfo = { code: 'no-mic', message: VOICE_MESSAGES.micBusy };
+const E_MIC_BUSY: VoiceErrorInfo = { code: 'mic-busy', message: VOICE_MESSAGES.micBusy };
+const E_MIC_BUSY_PHONE: VoiceErrorInfo = { code: 'mic-busy', message: VOICE_MESSAGES.micBusyPhone };
+const E_NOT_ALLOWED_PHONE: VoiceErrorInfo = { code: 'not-allowed', message: VOICE_MESSAGES.notAllowedPhone };
+const E_STOPS_PHONE: VoiceErrorInfo = { code: 'other', message: VOICE_MESSAGES.stopsPhone };
 const E_NETWORK: VoiceErrorInfo = { code: 'network', message: VOICE_MESSAGES.network };
 const E_KEEPS_STOPPING: VoiceErrorInfo = { code: 'other', message: VOICE_MESSAGES.keepsStopping };
 
@@ -94,8 +104,20 @@ export class VoiceEngine {
   /** Mic permission was checked for this run (getUserMedia succeeded or is unavailable). */
   private micChecked = false;
   private meter: MicLevelMeter | null = null;
-  /** Phones and tablets: recognition owns the mic, so there is no level meter (see platform.ts). */
-  private readonly singleMic = singleMicClient(typeof navigator === 'undefined' ? undefined : navigator);
+  /** A phone or tablet. */
+  private readonly phone = detectSingleMic();
+  /** Recognition owns the mic, so there is no level meter: every phone, and any device where the two clashed. */
+  private singleMic = this.phone;
+  private everHeard = false;
+  /** Phones: why the mic was refused; cleared once words are heard. */
+  private blockedReason: string | null = null;
+  private silentSessions = 0;
+  /** When the last session was let go; phones need a moment before the next one. */
+  private releasedAt = 0;
+  private readonly onVisibility = (): void => {
+    logVoice(document.hidden ? 'page hidden' : 'page visible');
+    this.sync();
+  };
 
   // current recognition session
   private rec: SpeechRecognitionLike | null = null;
@@ -127,6 +149,7 @@ export class VoiceEngine {
     this.cb = cb;
     this.opts = { ...DEFAULT_ENGINE_OPTIONS, ...opts };
     if (!getSpeechRecognitionCtor()) this.error = E_NOT_SUPPORTED;
+    if (this.phone && typeof document !== 'undefined') document.addEventListener('visibilitychange', this.onVisibility);
   }
 
   // ---------- public ----------
@@ -147,7 +170,16 @@ export class VoiceEngine {
       level: live ? this.level : 0,
       error: this.error,
       unclearReason: state === 'unclear' ? VOICE_MESSAGES.unclear : null,
+      phoneHelp: this.phoneHelp(),
+      phoneBlocked: this.blockedReason !== null,
     };
+  }
+
+  private phoneHelp(): string | null {
+    if (!this.phone) return null;
+    if (this.error) return this.error.message;
+    if (this.blockedReason) return this.blockedReason;
+    return !this.everHeard && this.silentSessions >= SILENT_SESSIONS ? VOICE_MESSAGES.silentPhone : null;
   }
 
   start(): void {
@@ -167,6 +199,8 @@ export class VoiceEngine {
     this.error = null;
     this.fastFailures = 0;
     this.networkFailures = 0;
+    this.silentSessions = 0;
+    logVoice(`start, ${this.singleMic ? 'no meter' : 'with meter'}, ${this.lang}`);
     this.emit();
     this.openMic();
   }
@@ -247,6 +281,7 @@ export class VoiceEngine {
     if (this.destroyed) return;
     this.teardown();
     this.mode = 'off';
+    if (this.phone && typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.onVisibility);
     this.destroyed = true;
   }
 
@@ -270,6 +305,7 @@ export class VoiceEngine {
   }
 
   private onMicResult(meter: MicLevelMeter, res: MeterStartResult): void {
+    logVoice(`meter ${res}`);
     if (this.destroyed || this.meter !== meter) {
       meter.stop();
       return;
@@ -297,6 +333,13 @@ export class VoiceEngine {
     }
     this.micChecked = true;
     this.sync();
+  }
+
+  /** The meter and the speech service may be fighting over the mic: carry on without the meter. */
+  private dropMeter(): void {
+    logVoice('meter dropped');
+    this.closeMeter();
+    this.singleMic = true;
   }
 
   private closeMeter(): void {
@@ -336,6 +379,7 @@ export class VoiceEngine {
 
   private wantRecognition(): boolean {
     if (this.destroyed || !this.micChecked || this.speakingDepth > 0) return false;
+    if (this.phone && typeof document !== 'undefined' && document.hidden) return false; // not allowed there
     return this.mode === 'running' || (this.mode === 'paused' && this.opts.listenWhilePaused);
   }
 
@@ -343,7 +387,10 @@ export class VoiceEngine {
   private sync(): void {
     if (this.destroyed) return;
     if (this.wantRecognition()) {
-      if (!this.rec && !this.restartTimer) this.startSession();
+      if (!this.rec && !this.restartTimer) {
+        if (this.singleMic && Date.now() - this.releasedAt < MOBILE_RESTART_MS) this.scheduleRestart(MOBILE_RESTART_MS);
+        else this.startSession();
+      }
     } else {
       this.clearRestart();
       if (this.rec && !this.recStopping) {
@@ -411,6 +458,7 @@ export class VoiceEngine {
   }
 
   private onSessionStart(rec: SpeechRecognitionLike): void {
+    logVoice('listening');
     this.everListened = true;
     this.clearHealthy();
     this.healthyTimer = setTimeout(() => {
@@ -427,6 +475,9 @@ export class VoiceEngine {
   private onResult(ev: SpeechResultEventLike): void {
     const now = Date.now();
     this.sessionHadResult = true;
+    this.everHeard = true;
+    this.blockedReason = null;
+    this.silentSessions = 0;
     this.fastFailures = 0;
     this.networkFailures = 0;
     if (this.error?.code === 'network') this.error = null;
@@ -503,6 +554,7 @@ export class VoiceEngine {
   }
 
   private onError(code: string): void {
+    logVoice(`error ${code}`);
     if (code !== 'no-speech' && code !== 'aborted' && code !== 'bad-grammar') this.sessionError = code;
     switch (code) {
       case 'no-speech': // silence: Chrome ends the session and onend restarts it
@@ -510,13 +562,16 @@ export class VoiceEngine {
       case 'bad-grammar':
         return;
       case 'audio-capture':
-        this.fail(this.singleMic ? E_MIC_BUSY : E_NO_MIC); // on a phone the mic exists but is in use
+        if (this.meter) this.dropMeter(); // our own meter may be in the way: onend retries without it
+        else if (this.phone && this.fastFailures < MAX_PHONE_FAST_FAILS) return; // busy: onend retries
+        else this.fail(this.phone ? E_MIC_BUSY_PHONE : this.singleMic ? E_MIC_BUSY : E_NO_MIC);
         return;
       case 'not-allowed':
-        this.fail(typeof window !== 'undefined' && window.isSecureContext === false ? E_INSECURE : E_NOT_ALLOWED);
+        if (typeof window !== 'undefined' && window.isSecureContext === false) this.fail(E_INSECURE);
+        else this.fail(this.phone ? E_NOT_ALLOWED_PHONE : E_NOT_ALLOWED);
         return;
       case 'service-not-allowed':
-        this.fail(E_SERVICE_NOT_ALLOWED);
+        this.fail(this.phone ? E_NOT_ALLOWED_PHONE : E_SERVICE_NOT_ALLOWED);
         return;
       case 'language-not-supported':
         this.fail({ code: 'other', message: langNotSupportedMessage(this.lang) });
@@ -533,7 +588,10 @@ export class VoiceEngine {
   private onSessionEnd(rec: SpeechRecognitionLike): void {
     this.detach(rec);
     this.rec = null;
+    this.releasedAt = Date.now();
     this.clearHealthy();
+    const ms = Date.now() - this.sessionStartedAt;
+    logVoice(`end after ${ms} ms, ${this.sessionHadResult ? 'heard words' : 'no words'}`);
     const deliberate = this.recStopping;
     this.recStopping = false;
     this.interim = '';
@@ -553,14 +611,16 @@ export class VoiceEngine {
         return;
       }
       delay = Math.min(1000 * 2 ** (this.networkFailures - 1), 8000);
-    } else if (!this.sessionHadResult && Date.now() - this.sessionStartedAt < FAST_FAIL_MS) {
+    } else if (!this.sessionHadResult && (ms < FAST_FAIL_MS || this.sessionError === 'audio-capture')) {
       this.fastFailures++;
-      if (this.fastFailures > MAX_FAST_FAILS) {
-        this.fail(E_KEEPS_STOPPING);
+      if (this.meter && this.fastFailures > 2) this.dropMeter();
+      if (this.fastFailures > (this.phone ? MAX_PHONE_FAST_FAILS : MAX_FAST_FAILS)) {
+        this.fail(this.phone ? E_STOPS_PHONE : E_KEEPS_STOPPING);
         return;
       }
-      delay = backoff(this.fastFailures);
+      delay = backoff(this.fastFailures) * (this.phone ? 3 : 1);
     } else {
+      if (!this.sessionHadResult) this.silentSessions++;
       // Normal end: Chrome stops after silence or ~60 s. Restart quickly.
       this.fastFailures = 0;
       delay = 100;
@@ -611,6 +671,7 @@ export class VoiceEngine {
     if (!rec) return;
     this.detach(rec);
     this.rec = null;
+    this.releasedAt = Date.now();
     this.recStopping = false;
     this.clearHealthy();
     try {
@@ -651,9 +712,11 @@ export class VoiceEngine {
   // ---------- lifecycle ----------
 
   private fail(error: VoiceErrorInfo): void {
+    logVoice(`stopped: ${error.code}`);
     this.teardown();
     this.mode = 'off';
     this.error = error;
+    if (this.phone && error.code !== 'network') this.blockedReason = error.message;
     this.emit();
   }
 
@@ -680,7 +743,9 @@ export class VoiceEngine {
       l.interim === s.interim &&
       l.level === s.level &&
       l.error === s.error &&
-      l.unclearReason === s.unclearReason
+      l.unclearReason === s.unclearReason &&
+      l.phoneHelp === s.phoneHelp &&
+      l.phoneBlocked === s.phoneBlocked
     ) {
       return;
     }

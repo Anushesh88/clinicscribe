@@ -17,4 +17,6 @@ export { playChime } from './chime.ts';
 export { speak, cancelSpeech, pickVoice } from './tts.ts';
 export { parseSpokenNumber } from './text.ts';
 export { isSpeechRecognitionSupported } from './speech-api.ts';
+export { detectSingleMic } from './platform.ts';
+export { voiceReport, BUILD_ID } from './diag.ts';
 export { VOICE_MESSAGES, UNCLEAR_CONFIDENCE } from './messages.ts';

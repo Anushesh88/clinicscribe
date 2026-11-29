@@ -2,14 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { api } from '../api.ts';
 import type { Patient } from '../../../shared/types.ts';
-import { parsePatientCommand, parseSpokenNumber, playChime } from '../voice/index.ts';
+import { detectSingleMic, parsePatientCommand, parseSpokenNumber, playChime } from '../voice/index.ts';
 import type { PatientVoiceCommand, RecognizedSpeech, UseVoice } from '../voice/index.ts';
-import { HistoryIcon, MicIcon, PlayIcon, PlusIcon, SearchIcon, SparkIcon } from '../components/icons.tsx';
+import { HistoryIcon, MicIcon, PlayIcon, PlusIcon, SearchIcon, SendIcon, SparkIcon } from '../components/icons.tsx';
 import type { PushToast } from '../components/Toasts.tsx';
 import { disambiguation, errorMessage, formatDate, formatToday, isToday, spokenPatient, titleCaseName } from '../lib/util.ts';
-import { speakSafe } from '../lib/voiceHelpers.ts';
+import { speakSafe, typedSpeech } from '../lib/voiceHelpers.ts';
 import { useVoiceRoute } from '../lib/voiceRoute.ts';
 import type { VoiceHandlerRef } from '../lib/voiceRoute.ts';
+
+const PHONE = detectSingleMic();
 
 function chime(kind: 'ok' | 'error' | 'alert') {
   try {
@@ -50,6 +52,7 @@ export function PatientsScreen({
   const [heard, setHeard] = useState('');
   const [showNew, setShowNew] = useState(false);
   const [opening, setOpening] = useState(false);
+  const [typed, setTyped] = useState('');
   const openingRef = useRef(false);
 
   const patientsRef = useRef<Patient[]>([]);
@@ -118,7 +121,7 @@ export function PatientsScreen({
   };
 
   const toggleMic = () => {
-    if (listeningRef.current) {
+    if (listeningRef.current && voice.state !== 'error') {
       stopMic();
       return;
     }
@@ -216,6 +219,15 @@ export function PatientsScreen({
     void handleVoice(s);
   });
 
+  /** Typed, or spoken through the phone keyboard's mic: the same path as speech. */
+  const submitTyped = (e: FormEvent) => {
+    e.preventDefault();
+    if (!typed.trim()) return;
+    void handleVoice(typedSpeech(typed));
+    setTyped('');
+  };
+  const micOn = listening && voice.state !== 'error';
+
   const createPatient = async (name: string, age: number | null, start: boolean) => {
     try {
       const p = await api.createPatient({ name: titleCaseName(name), age });
@@ -240,18 +252,18 @@ export function PatientsScreen({
           <h2 id="voice-card-title">Speak to start</h2>
           <button
             type="button"
-            className={`mic-big ${listening ? 'is-listening' : ''}`}
+            className={`mic-big ${micOn ? 'is-listening' : ''}`}
             onClick={toggleMic}
             disabled={!voice.supported || opening}
-            aria-pressed={listening}
-            aria-label={listening ? 'Stop listening' : 'Start listening for a patient command'}
-            style={listening ? ({ '--lvl': String(Math.min(1, voice.level * 1.5)) } as CSSProperties) : undefined}
+            aria-pressed={micOn}
+            aria-label={micOn ? 'Stop listening' : 'Start listening for a patient command'}
+            style={micOn ? ({ '--lvl': String(Math.min(1, voice.level * 1.5)) } as CSSProperties) : undefined}
           >
             <MicIcon size={40} />
           </button>
           <p className="voice-hint">
             {voice.supported ? (
-              listening ? (
+              micOn ? (
                 <>Listening… say a command</>
               ) : (
                 <>Tap the mic, then say</>
@@ -269,6 +281,31 @@ export function PatientsScreen({
             <p className="voice-heard" aria-live="polite">
               <span className="muted">Heard:</span> <em>{voice.interim || heard}</em>
             </p>
+          )}
+          {(PHONE || !voice.supported || voice.state === 'error') && (
+            <form className="voice-typed" onSubmit={submitTyped}>
+              <label htmlFor="patient-command" className="type-label">
+                Type a command{PHONE && ', or speak with your keyboard\u2019s mic'}
+              </label>
+              <div className="type-row">
+                <input
+                  id="patient-command"
+                  type="text"
+                  data-type-box=""
+                  enterKeyHint="send"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={typed}
+                  disabled={opening}
+                  onChange={(e) => setTyped(e.target.value)}
+                  placeholder="e.g. Open Ramesh"
+                />
+                <button type="submit" className="btn btn-primary" disabled={opening || !typed.trim()}>
+                  <SendIcon size={18} />
+                  <span>Send</span>
+                </button>
+              </div>
+            </form>
           )}
         </section>
 

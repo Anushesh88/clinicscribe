@@ -2,7 +2,10 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Speaker } from '../../../shared/types.ts';
+import { detectSingleMic } from '../voice/index.ts';
 import { SendIcon } from './icons.tsx';
+
+const PHONE = detectSingleMic();
 
 export function TypeInput({
   variant,
@@ -32,6 +35,7 @@ export function TypeInput({
     <form className="type-input" onSubmit={submit}>
       <label htmlFor={id} className="type-label">
         {variant === 'review' ? 'Type an answer or command' : 'Type what was said'}
+        {PHONE && ', or speak with your keyboard\u2019s mic'}
       </label>
       <div className="type-row">
         {showSpeaker && (
@@ -47,6 +51,8 @@ export function TypeInput({
         <input
           id={id}
           type="text"
+          data-type-box=""
+          enterKeyHint="send"
           value={text}
           autoComplete="off"
           spellCheck={false}

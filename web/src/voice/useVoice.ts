@@ -16,6 +16,8 @@ function initialSnapshot(supported: boolean): EngineSnapshot {
     level: 0,
     error: supported ? null : { code: 'not-supported', message: VOICE_MESSAGES.notSupported },
     unclearReason: null,
+    phoneHelp: null,
+    phoneBlocked: false,
   };
 }
 
@@ -99,6 +101,8 @@ export function useVoice(opts: UseVoiceOptions): UseVoice {
       level: snap.level,
       error: snap.error,
       unclearReason: snap.unclearReason,
+      phoneHelp: snap.phoneHelp,
+      phoneBlocked: snap.phoneBlocked,
       start,
       stop,
       pause,

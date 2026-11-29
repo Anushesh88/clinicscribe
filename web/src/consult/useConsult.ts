@@ -241,6 +241,11 @@ export function useConsult(opts: ConsultOptions) {
     setMicStarted(true);
   };
 
+  /** Not asked for by a tap: skipped on a phone that already refused the mic (each try shows a system error). */
+  const autoStartMic = () => {
+    if (!optsRef.current.voice.phoneBlocked) startMic();
+  };
+
   const pauseListening = () => {
     if (pausedRef.current) return;
     setPaused(true);
@@ -277,7 +282,7 @@ export function useConsult(opts: ConsultOptions) {
     promptedRef.current = true;
     enqueue(async () => {
       await say("Please take the patient's consent to record.");
-      if (phaseRef.current === 'consent') startMic();
+      if (phaseRef.current === 'consent') autoStartMic();
     });
   }, []);
 
@@ -292,7 +297,7 @@ export function useConsult(opts: ConsultOptions) {
     systemLine(`Patient consented to recording at ${formatClock(at)}`);
     enqueue(async () => {
       await say('Recording started.');
-      if (phaseRef.current === 'consult' && !micStartedRef.current) startMic();
+      if (phaseRef.current === 'consult' && !micStartedRef.current) autoStartMic();
     });
   };
 

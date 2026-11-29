@@ -121,7 +121,7 @@ Also check by voice:
 - [ ] G12a. **Allergy blocks saving:** with the alert showing, "Save" is refused. A bare "haan" gets "Please say keep, or remove." "Keep" saves and adds "Doctor kept despite alert: …" to the note; "remove" drops the drug.
 - [ ] G12b. **Don't is never do:** "36 mein RCT nahi karna hai" adds no root canal, "Augmentin mat lena" adds no drug, and "penicillin se allergy hai kya?" adds no allergy until the patient answers.
 - [ ] G12c. **Dose without a comma:** "Augmentin 625 din mein do baar paanch din" keeps 625 mg. "Augmentin din mein do baar" asks about the missing dose.
-- [ ] G12d. **Phone:** on Android Chrome, start a consult and speak. There is no "can't record now as Chrome is recording" message, and no line appears twice.
+- [ ] G12d. **Phone:** on Android Chrome, start a consult and speak. There is no "can't record now as Chrome is recording" message, and no line appears twice. If the phone still refuses the mic, a yellow banner appears after 3 tries; **Speak with keyboard** plus the keyboard's mic completes the visit. Repeat with Chrome's "Desktop site" on.
 - [ ] G13. **Save blocked while pending:** in Review with 2 items pending, "Save" makes the app say **"2 items still need your check."** and there is **no** `POST /api/visits` in DevTools > Network.
 - [ ] G14. **Server-side block:** `POST /api/visits` with a note that still has a `needsConfirm: true` item returns **400**.
 - [ ] G15. **LLM fallback** (needs J3 setup in section I): a bad key gives a small toast and `warning` in the response, extraction still works, and `engine` is `rules`.

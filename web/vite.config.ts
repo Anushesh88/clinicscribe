@@ -7,7 +7,10 @@ const isStatic = process.env.VITE_STATIC === '1';
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
   plugins: [react()],
-  define: isStatic ? { 'process.env': '{}' } : {},
+  define: {
+    __BUILD__: JSON.stringify((process.env.GITHUB_SHA ?? 'local').slice(0, 7)),
+    ...(isStatic ? { 'process.env': '{}' } : {}),
+  },
   server: {
     port: Number(process.env.WEB_PORT ?? 5173),
     proxy: {

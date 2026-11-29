@@ -72,6 +72,7 @@ Errors are returned as `{ "error": "message" }` with a 4xx or 5xx status. On fir
 - **No key.** A neutral header badge says "AI key not set: using built-in rules". It is not an error. If the LLM fails or times out, the server falls back to rules, `warning` is set and the UI shows a small toast.
 - **No Web Speech API** (for example in Firefox): banner "Live voice needs Chrome or Edge. You can still type or run the demo."
   - A **"Type what was said"** box is always available and goes through the exact same pipeline as speech. A typed line starting with "Scribe" is a command.
+- **Phones:** the page never opens the mic itself (recognition owns it, also in "Desktop site" mode) and lets go when hidden. After 3 refused starts `voice.phoneHelp` gives the reason, the UI offers the keyboard's mic, and nothing restarts without a tap (`voice.phoneBlocked`).
 - **Mic permission denied:** a banner explains how to allow the mic. **Speech network error:** "Speech service unreachable. Check your internet." The transcript is kept.
 
 ## Languages

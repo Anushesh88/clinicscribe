@@ -3,11 +3,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { api, clearDemoData, IS_STATIC } from './api.ts';
 import type { HealthResponse, Lang, Patient, Visit } from '../../shared/types.ts';
-import { useVoice } from './voice/index.ts';
+import { BUILD_ID, useVoice } from './voice/index.ts';
 import type { RecognizedSpeech, UseVoice, VoiceErrorInfo } from './voice/index.ts';
 import { Banner } from './components/Banner.tsx';
 import type { BannerTone } from './components/Banner.tsx';
 import { LogoMark } from './components/Logo.tsx';
+import { PhoneVoiceHelp } from './components/PhoneVoiceHelp.tsx';
 import { ToastStack, useToasts } from './components/Toasts.tsx';
 import { ConsultScreen } from './consult/ConsultScreen.tsx';
 import type { Phase } from './consult/useConsult.ts';
@@ -47,6 +48,8 @@ function voiceBanner(supported: boolean, err: VoiceErrorInfo | null): VoiceBanne
       };
     case 'no-mic':
       return { code: 'no-mic', tone: 'error', title: 'No microphone found.', body: 'Connect a microphone, or type what was said.' };
+    case 'mic-busy':
+      return { code: 'mic-busy', tone: 'error', title: err.message, body: 'You can type what was said meanwhile.' };
     case 'network':
       return { code: 'network', tone: 'error', title: 'Speech service unreachable. Check your internet.', body: 'The transcript so far is kept.' };
     default:
@@ -183,6 +186,10 @@ export default function App() {
   }, [screenLabel, subject]);
 
   const vb = voiceBanner(voice.supported, voice.error);
+  const phoneHelpCode = `phone:${voice.phoneHelp}`;
+  useEffect(() => {
+    if (!voice.phoneHelp && dismissedBanner?.startsWith('phone:')) setDismissedBanner(null); // show it again next time
+  }, [voice.phoneHelp, dismissedBanner]);
   const goHome = (e?: MouseEvent) => {
     e?.preventDefault();
     if (view.name !== 'patients') navigate({ name: 'patients' });
@@ -243,7 +250,8 @@ export default function App() {
                 onClick={() => void clearDemoData().then(() => window.location.reload())}
               >
                 Clear demo data
-              </button>
+              </button>{' '}
+              <span className="muted small">Version {BUILD_ID}</span>
             </Banner>
           )}
           {serverDown && (
@@ -251,7 +259,13 @@ export default function App() {
               Start it with <code>npm run dev</code> or <code>docker compose up</code>. Retrying…
             </Banner>
           )}
-          {vb && dismissedBanner !== vb.code && (
+          {voice.phoneHelp && dismissedBanner !== phoneHelpCode && (
+            <PhoneVoiceHelp
+              reason={voice.phoneHelp}
+              onDismiss={() => setDismissedBanner(phoneHelpCode)}
+            />
+          )}
+          {vb && !voice.phoneHelp && dismissedBanner !== vb.code && (
             <Banner
               tone={vb.tone}
               icon="mic"

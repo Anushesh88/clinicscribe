@@ -219,6 +219,12 @@ test('singleMicClient: phones and tablets let recognition own the mic', () => {
   assert.equal(ua('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15', 5), true); // iPad
   assert.equal(ua('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/142.0.0.0 Safari/537.36'), false);
   assert.equal(ua('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/142.0.0.0 Edg/142.0.0.0', 10), false); // touch laptop
+  // Chrome's "Desktop site" hides the word Android; tablets use it by default
+  assert.equal(ua('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/142.0.0.0 Safari/537.36', 5), true);
+  assert.equal(ua('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/142.0.0.0 Safari/537.36'), false); // Linux PC
+  assert.equal(ua('Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 Chrome/142.0.0.0 Safari/537.36', 10), false);
+  assert.equal(singleMicClient({ userAgent: 'x', userAgentData: { platform: 'Android' } }), true);
+  assert.equal(singleMicClient({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', maxTouchPoints: 5 }, false), true); // touch only
   assert.equal(singleMicClient(undefined), false);
 });
 

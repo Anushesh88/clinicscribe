@@ -1093,6 +1093,44 @@ kbd {
 .type-row input:focus {
   border-color: var(--accent-600);
 }
+.voice-typed {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.phone-help {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.phone-help p,
+.phone-help ol {
+  margin: 0;
+}
+.phone-help ol {
+  padding-left: 20px;
+  margin: 8px 0;
+}
+.phone-help summary {
+  cursor: pointer;
+  min-height: 32px;
+}
+.phone-help details {
+  max-width: 100%;
+  min-width: 0;
+}
+.mic-report {
+  max-width: 100%;
+  max-height: 220px;
+  margin: 8px 0;
+  padding: 8px;
+  overflow: auto;
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
 .seg {
   display: inline-flex;
   border: 1px solid var(--border-strong);
@@ -2140,6 +2178,10 @@ kbd {
 }
 
 @media (max-width: 640px) {
+  /* Phones: at most two toasts (and any safety alert), so the page stays usable. */
+  .toast:not(.toast-alert):nth-last-child(n + 3) {
+    display: none;
+  }
   .app-main {
     padding: 12px 12px 96px;
   }

@@ -111,6 +111,7 @@ The result: tooth 36 has a root canal planned (held for checking, because "lower
 | **AI fails or is slow** | After an error, or after 8 s, the server falls back to the rules and the UI shows a small toast. |
 | **Browser without Web Speech API** (for example Firefox) | Banner: "Live voice needs Chrome or Edge. You can still type or run the demo." |
 | **Mic permission denied / speech service unreachable** | A banner explains how to allow the mic, or to check the internet connection. The transcript is kept. |
+| **Phone refuses the mic** (for example "can't record now as Chrome is recording") | On phones the page never opens the mic itself. If the phone's speech service still fails, the app stops after 3 tries and offers **Speak with keyboard**: the same voice flow through the keyboard's own mic. A mic report without any spoken words can be copied. |
 | **Bad API input / server error** | The API validates every body and answers `400 {"error": "..."}`. Unknown records return `404`, and unexpected failures return `500 {"error": "..."}` without exposing internals. |
 
 ---
@@ -227,7 +228,7 @@ CI (`.github/workflows/ci.yml`) runs the typecheck, tests and build, then runs `
 - Tamil (ta-IN) supports the transcript, consent words, digits and English drug names. It does not extract Tamil clinical phrases.
 - Single clinic, single machine: there are no logins or user accounts, and the full app is meant to run locally. The live demo runs entirely in the visitor's browser and is not for real patient details.
 - The rules handle common negations and questions, not every possible sentence, and a clearly heard but wrong value is not flagged. The doctor must still read the note before saving.
-- On phones the speech service owns the microphone, so there is no level meter or "sound but no words" warning, and there is a short gap between sentences.
+- On phones the speech service owns the microphone, so there is no level meter or "sound but no words" warning, and there is a short gap between sentences. Some phones refuse live voice altogether; the keyboard's mic is the fallback there.
 - Only a dental template exists.
 
 **Roadmap (not built yet)**

@@ -95,6 +95,14 @@ export function ConsultScreen({
         </button>
       );
     }
+    if (voice.state === 'error') {
+      return (
+        <button type="button" className="btn btn-secondary" onClick={c.resumeListening}>
+          <MicIcon size={18} />
+          Try mic again
+        </button>
+      );
+    }
     return c.paused ? (
       <button type="button" className="btn btn-secondary" onClick={c.resumeListening}>
         <PlayIcon size={18} />

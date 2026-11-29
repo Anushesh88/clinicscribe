@@ -4,6 +4,7 @@ export interface NavigatorLike {
   userAgent?: string;
   platform?: string;
   maxTouchPoints?: number;
+  userAgentData?: { mobile?: boolean; platform?: string };
 }
 
 /**
@@ -11,12 +12,30 @@ export interface NavigatorLike {
  * getUserMedia (our level meter), Android's speech service refuses to start: "Speech Recognition and
  * Synthesis from Google can't record now as Chrome is recording". There, recognition must own the mic.
  */
-export function singleMicClient(nav: NavigatorLike | undefined): boolean {
+export function singleMicClient(nav: NavigatorLike | undefined, finePointer = true): boolean {
   if (!nav) return false;
   const ua = nav.userAgent ?? '';
+  const touch = nav.maxTouchPoints ?? 0;
   if (/Android|iPhone|iPad|iPod/i.test(ua)) return true;
+  if (nav.userAgentData?.mobile || /android/i.test(nav.userAgentData?.platform ?? '')) return true;
   // iPadOS reports itself as a Mac, but with a touch screen.
-  return /Macintosh/i.test(ua) && (nav.maxTouchPoints ?? 0) > 1;
+  if (/Macintosh/i.test(ua) && touch > 1) return true;
+  // Chrome's "Desktop site" (the default on Android tablets) hides Android: plain Linux with touch.
+  if (/X11|Linux/i.test(ua) && !/CrOS/i.test(ua) && (touch > 0 || /arm|aarch/i.test(nav.platform ?? ''))) return true;
+  // Any other touch-only device: no mouse, trackpad or pen at all.
+  return touch > 0 && !finePointer;
+}
+
+/** singleMicClient() for this browser. */
+export function detectSingleMic(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  let fine = true;
+  try {
+    fine = typeof window === 'undefined' || !window.matchMedia || window.matchMedia('(any-pointer: fine)').matches;
+  } catch {
+    /* keep the default */
+  }
+  return singleMicClient(navigator as NavigatorLike, fine);
 }
 
 /**

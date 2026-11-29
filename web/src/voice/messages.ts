@@ -18,6 +18,10 @@ export const VOICE_MESSAGES = {
   insecure: 'The microphone only works on https or localhost. Open the app through localhost or https.',
   noMic: 'No microphone found. Plug one in or check your sound settings, then press Start again.',
   micBusy: "Can't open the microphone. Close other apps or tabs that are using it, then press Start again.",
+  micBusyPhone: "Your phone won't let the app use the mic right now.",
+  notAllowedPhone: 'The microphone is blocked for this site, or for your phone\'s speech service.',
+  stopsPhone: "Your phone's speech service keeps stopping.",
+  silentPhone: 'Nothing heard yet.',
   network: 'Speech service unreachable. Check your internet.',
   keepsStopping: 'Speech recognition keeps stopping. Press Start to try again.',
 } as const;
