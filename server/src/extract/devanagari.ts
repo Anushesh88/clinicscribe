@@ -85,7 +85,7 @@ export const DEVA_WORDS: Array<[string, string]> = [
   ['ऑगमेंटिन', 'augmentin'], ['अगमेंटिन', 'augmentin'], ['ऑगमेन्टिन', 'augmentin'], ['आगमेंटिन', 'augmentin'],
   ['ऑग्मेंटिन', 'augmentin'], ['एज़िथ्रल', 'azithral'], ['अज़िथ्रल', 'azithral'], ['एजिथ्रल', 'azithral'],
   ['एज़िथ्राल', 'azithral'], ['अजीथ्रल', 'azithral'], ['एजीथ्रल', 'azithral'], ['अजिथ्राल', 'azithral'],
-  ['एजीथ्राल', 'azithral'], ['एज़ी', 'azee'], ['हेक्सिडीन', 'hexidine'], ['हेक्सीडीन', 'hexidine'],
+  ['एजीथ्राल', 'azithral'], ['एज़ी', 'azee'], ['हेक्सिडीन', 'hexidine'], ['हेक्सादीन', 'hexidine'], ['हेक्सीडीन', 'hexidine'],
   ['हेक्सिडिन', 'hexidine'], ['हैक्सिडीन', 'hexidine'], ['रेक्सिडीन', 'rexidine'], ['मेट्रोजिल', 'metrogyl'],
   ['मेट्रोज़िल', 'metrogyl'], ['मेट्रोनिडाजोल', 'metronidazole'], ['ज़ेरोडोल', 'zerodol'], ['जीरोडोल', 'zerodol'],
   ['ज़ीरोडोल', 'zerodol'], ['जेरोडोल', 'zerodol'], ['ब्रूफेन', 'brufen'], ['ब्रुफेन', 'brufen'],

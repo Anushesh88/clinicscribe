@@ -53,6 +53,10 @@ test('"Scribe" heard as "scrub" counts only at the start of a line', () => {
   assert.deepEqual(splitWakeWord('स्क्रब मार्क 46 मिसिंग'), cmd('मार्क 46 मिसिंग'));
   assert.deepEqual(splitAtWakeWord('स्क्रब मार्क 46 मिसिंग'), { speech: '', wake: 'स्क्रब मार्क 46 मिसिंग', command: 'मार्क 46 मिसिंग' });
   assert.deepEqual(splitWakeWord('scrub save'), cmd('save'));
+  assert.deepEqual(splitWakeWord('डिस्क्राइब एंड कंसल्टेशन'), cmd('एंड कंसल्टेशन'));
+  assert.deepEqual(splitWakeWord('सब्सक्राइब सेव'), cmd('सेव'));
+  assert.deepEqual(splitWakeWord('Describe the pain and save it'), NOT_CMD);
+  assert.deepEqual(splitWakeWord('डिस्क्राइब द पेन'), NOT_CMD);
   assert.equal(splitAtWakeWord('use a soft scrub daily').wake, null);
   assert.equal(splitAtWakeWord('स्क्रबिंग मत करना').wake, null);
   for (const t of ['और कंसल्टेशन', 'aur consultation', 'end consultation']) assert.equal(matchLocalCommand(t), 'end', t);

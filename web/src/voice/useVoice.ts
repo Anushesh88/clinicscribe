@@ -10,6 +10,13 @@ import { isSpeechRecognitionSupported } from './speech-api.ts';
 import { speak as speakTts } from './tts.ts';
 import { toHinglish } from '../../../server/src/extract/hinglish.ts';
 
+/** What people see. A command always starts with "Scribe", however the wake word was misheard ("scrub", "describe"). */
+function shownText(speech: RecognizedSpeech): string {
+  if (!speech.isCommand || speech.command === null) return toHinglish(speech.text);
+  const c = toHinglish(speech.command);
+  return c ? `Scribe, ${c[0].toLowerCase()}${c.slice(1)}` : 'Scribe';
+}
+
 function initialSnapshot(supported: boolean): EngineSnapshot {
   return {
     state: 'off',
@@ -49,7 +56,7 @@ export function useVoice(opts: UseVoiceOptions): UseVoice {
         langRef.current,
         {
           onChange: setSnap,
-          onFinal: (speech: RecognizedSpeech) => onFinalRef.current({ ...speech, raw: speech.text, text: toHinglish(speech.text) }),
+          onFinal: (speech: RecognizedSpeech) => onFinalRef.current({ ...speech, raw: speech.text, text: shownText(speech) }),
         },
         engineOptsRef.current,
       );

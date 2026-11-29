@@ -15,7 +15,9 @@ const WORD_START = String.raw`(?<![\p{L}\p{M}\p{N}])`;
 
 // Chrome hi-IN often hears "Scribe" as "scrub" (स्क्रब). Accepted only at the very start of a line.
 const SCRUB = 'scrub|स्क्र(?:ा)?ब';
-const START_RE = new RegExp(String.raw`^[\s"'“”‘’(\[]*${PREFIX}(?:${WAKE}|${SCRUB})${WORD_END}`, 'iu');
+// "Describe" / "subscribe" (डिस्क्राइब, सब्सक्राइब) count only when a command word follows: "describe the pain" does not.
+const SOFT = String.raw`(?:(?:de|sub)scribe|(?:डि|सब्)स्क्राइब|सब्सक्राइब)(?=[\s,.:]+(?:end|save|pause|resume|mark|remove|change|एंड|और|सेव|पॉज|रिज्यूम|मार्क|रिमूव|चेंज)${WORD_END})`;
+const START_RE = new RegExp(String.raw`^[\s"'“”‘’(\[]*${PREFIX}(?:${WAKE}|${SCRUB}|${SOFT})${WORD_END}`, 'iu');
 const ANYWHERE_RE = new RegExp(`${WORD_START}${PREFIX}${WAKE}${WORD_END}`, 'iu');
 
 /**
