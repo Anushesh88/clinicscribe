@@ -8,6 +8,8 @@
 
 ---
 
+**Demo video (2:49):** https://youtu.be/pmt4Gw3Mj84. Real app and live speech recognition; the voices are computer-generated.
+
 **Live demo (no install, no key):** https://anushesh88.github.io/clinicscribe/. Use Chrome or Edge for live voice. It runs in your browser with the built-in rules, and notes stay on your device. Please don't enter real patient details.
 
 ## Quick start (one command, no keys)
